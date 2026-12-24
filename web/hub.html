@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LaTeX Preview Hub</title>
+  <link rel="stylesheet" href="/assets/viewer/viewer.css" />
+</head>
+<body class="hub-body">
+  <header class="toolbar">
+    <div class="toolbar-group">
+      <span class="brand">LaTeX Preview</span>
+      <span class="muted" id="projectCount">0 projects</span>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" class="btn" id="refreshBtn" title="Refresh project list">Refresh</button>
+      <button type="button" class="btn" id="themeBtn" title="Toggle light/dark theme">Theme</button>
+    </div>
+  </header>
+
+  <main class="hub-main">
+    <div id="hubGrid" class="hub-grid"></div>
+    <div id="hubEmpty" class="empty-state hidden">
+      <h2>No Active LaTeX Projects</h2>
+      <p>Run <code>latex_preview</code> from your AI client or MCP tool to compile a <code>.tex</code> file and start live previewing.</p>
+    </div>
+  </main>
+
+  <script type="module">
+    const memoryStore = new Map();
+    function storageGet(key) {
+      try { return window.localStorage.getItem(key); } catch { return memoryStore.get(key) ?? null; }
+    }
+    function storageSet(key, value) {
+      try { window.localStorage.setItem(key, value); } catch { memoryStore.set(key, value); }
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      storageSet('latex-preview-theme', theme);
+    }
+
+    const savedTheme = storageGet('latex-preview-theme');
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function statusClass(status) {
+      if (status === 'succeeded') return 'badge-ok';
+      if (status === 'failed') return 'badge-err';
+      if (status === 'compiling') return 'badge-busy';
+      return 'badge-idle';
+    }
+
+    async function loadProjects() {
+      const grid = document.getElementById('hubGrid');
+      const empty = document.getElementById('hubEmpty');
+      const countEl = document.getElementById('projectCount');
+
+      try {
+        const resp = await fetch('/api/projects', { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const projects = Array.isArray(data.projects) ? data.projects : [];
+
+        countEl.textContent = projects.length === 1 ? '1 project' : `${projects.length} projects`;
+
+        if (projects.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+
+        empty.classList.add('hidden');
+        grid.innerHTML = projects.map((p) => {
+          const pages = p.pageCount != null ? `${p.pageCount} pages` : 'No PDF yet';
+          const errs = p.totalErrors ? `${p.totalErrors} err` : '0 err';
+          const warns = p.totalWarnings ? `${p.totalWarnings} warn` : '0 warn';
+          const watchLabel = p.watchState === 'running' ? 'Watching' : p.watchState;
+          return `
+            <a class="hub-card" href="/p/${encodeURIComponent(p.projectId)}">
+              <div class="hub-card-head">
+                <strong class="hub-card-title">${escapeHtml(p.name)}</strong>
+                <span class="status-badge ${statusClass(p.status)}">${escapeHtml(p.status)}</span>
+              </div>
+              <div class="hub-card-path" title="${escapeHtml(p.rootTexPath)}">${escapeHtml(p.rootTexPath)}</div>
+              <div class="hub-card-meta">
+                <span>${escapeHtml(p.engine)}</span>
+                <span>${escapeHtml(pages)}</span>
+                <span>${escapeHtml(errs)} · ${escapeHtml(warns)}</span>
+                <span>${escapeHtml(watchLabel)}</span>
+                <span>${p.activeViewerCount || 0} viewer(s)</span>
+              </div>
+            </a>
+          `;
+        }).join('');
+      } catch (err) {
+        countEl.textContent = 'Connection error';
+        empty.classList.remove('hidden');
+        empty.querySelector('p').textContent = String(err);
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadProjects);
+    loadProjects();
+    setInterval(loadProjects, 4000);
+  </script>
+</body>
+</html>

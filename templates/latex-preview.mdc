@@ -1,0 +1,13 @@
+---
+description: Compile and preview LaTeX documents through latex_preview_mcp
+globs: ["*.tex", "*.bib", "*.cls", "*.sty"]
+alwaysApply: false
+---
+
+# LaTeX Editing & Preview (`latex_preview_mcp`)
+
+- After modifying `.tex`, `.bib`, `.cls`, or `.sty` files, call `latex_preview` instead of running TeX commands in the terminal.
+- On build failure, read the structured diagnostics returned by `latex_preview` (or call `latex_get_diagnostics`), fix the source, and re-run `latex_preview` until the build succeeds.
+- Present `previewUrl` the first time a project builds so the user can open it in the IDE Simple Browser or an external browser.
+- Call `latex_render_page_image` selectively (1 to 2 pages at a time) when checking complex equations, tables, figures, or layout overflow. Do not render page images for plain wording edits.
+- Use `latex_clean` to clear isolated auxiliary files if a clean rebuild is needed, and `latex_watch_control` to check or toggle automatic file watching.

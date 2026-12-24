@@ -1,0 +1,2 @@
+# Dummy project latexmkrc to prove -norc blocks execution by default
+die "Project latexmkrc must NOT execute when allowLatexmkrc is false";

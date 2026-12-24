@@ -1,0 +1,85 @@
+{
+  "claudeCode_cursor_windsurf_claudeDesktop_local": {
+    "mcpServers": {
+      "latex-preview": {
+        "command": "node",
+        "args": [
+          "<path-to-repo>/dist/index.js"
+        ]
+      }
+    }
+  },
+  "claudeCode_cursor_windsurf_claudeDesktop_npx": {
+    "mcpServers": {
+      "latex-preview": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "github:ttianeo/latex_preview_mcp"
+        ]
+      }
+    }
+  },
+  "vscodeCopilot_local": {
+    "servers": {
+      "latex-preview": {
+        "type": "stdio",
+        "command": "node",
+        "args": [
+          "<path-to-repo>/dist/index.js"
+        ]
+      }
+    }
+  },
+  "vscodeCopilot_npx": {
+    "servers": {
+      "latex-preview": {
+        "type": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "github:ttianeo/latex_preview_mcp"
+        ]
+      }
+    }
+  },
+  "opencode_local": {
+    "mcp": {
+      "latex-preview": {
+        "type": "local",
+        "command": [
+          "node",
+          "<path-to-repo>/dist/index.js"
+        ]
+      }
+    }
+  },
+  "opencode_npx": {
+    "mcp": {
+      "latex-preview": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "github:ttianeo/latex_preview_mcp"
+        ]
+      }
+    }
+  },
+  "codex_config_toml_reference": {
+    "note": "Add the block below to ~/.codex/config.toml under [mcp_servers.latex-preview]",
+    "local": {
+      "command": "node",
+      "args": [
+        "<path-to-repo>/dist/index.js"
+      ]
+    },
+    "npx": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:ttianeo/latex_preview_mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LaTeX Preview</title>
+  <link rel="stylesheet" href="/assets/viewer/viewer.css" />
+</head>
+<body class="viewer-body">
+  <header class="toolbar" role="toolbar" aria-label="PDF Preview Controls">
+    <div class="toolbar-group toolbar-left">
+      <a href="/?hub=1" class="btn btn-icon" id="hubLink" title="All Projects">Hub</a>
+      <select id="projectSelect" class="select project-select" aria-label="Switch Project"></select>
+    </div>
+
+    <div class="toolbar-group toolbar-center">
+      <button type="button" class="btn btn-icon" id="prevPageBtn" title="Previous Page (Left)">&lsaquo;</button>
+      <label class="page-jump" aria-label="Page Number">
+        <input type="number" id="pageInput" min="1" value="1" />
+        <span class="page-sep">/</span>
+        <span id="pageCount">-</span>
+      </label>
+      <button type="button" class="btn btn-icon" id="nextPageBtn" title="Next Page (Right)">&rsaquo;</button>
+
+      <span class="divider"></span>
+
+      <button type="button" class="btn btn-icon" id="zoomOutBtn" title="Zoom Out">&minus;</button>
+      <select id="zoomSelect" class="select zoom-select" aria-label="Zoom Level">
+        <option value="fit-width" selected>Fit Width</option>
+        <option value="fit-page">Fit Page</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+      </select>
+      <button type="button" class="btn btn-icon" id="zoomInBtn" title="Zoom In">+</button>
+    </div>
+
+    <div class="toolbar-group toolbar-right">
+      <button type="button" class="status-badge badge-idle" id="statusBadge" title="Toggle Diagnostics Drawer">
+        <span class="spinner hidden" id="statusSpinner"></span>
+        <span id="statusText">Connecting...</span>
+      </button>
+      <button type="button" class="btn" id="recompileBtn" title="Force Recompile (R)">Recompile</button>
+      <button type="button" class="btn" id="watchBtn" title="Toggle Auto-Recompile Watcher">Watch: On</button>
+      <a class="btn disabled" id="downloadBtn" href="#" title="Download Compiled PDF">Download PDF</a>
+      <button type="button" class="btn btn-icon" id="themeBtn" title="Toggle Light/Dark Theme">&#9680;</button>
+    </div>
+  </header>
+
+  <div id="connectionBanner" class="connection-banner hidden" role="status">
+    Connection to preview server lost. Reconnecting...
+  </div>
+
+  <main id="viewport" class="viewport" tabindex="0">
+    <div id="pagesContainer" class="pages-container"></div>
+    <div id="emptyState" class="empty-state">
+      <h2 id="emptyTitle">Loading Preview...</h2>
+      <p id="emptyMessage">Waiting for project state from the local preview server.</p>
+    </div>
+  </main>
+
+  <section id="diagDrawer" class="diag-drawer collapsed" aria-label="Build Diagnostics">
+    <div class="diag-header">
+      <div class="diag-header-left">
+        <strong id="diagSummary">Diagnostics</strong>
+        <span class="muted" id="diagMeta"></span>
+      </div>
+      <div class="diag-header-right">
+        <button type="button" class="btn btn-sm" id="copyDiagBtn">Copy Diagnostics</button>
+        <button type="button" class="btn btn-sm" id="closeDiagBtn">Hide</button>
+      </div>
+    </div>
+    <div id="diagBody" class="diag-body"></div>
+  </section>
+
+  <script type="module" src="/assets/viewer/viewer.js"></script>
+</body>
+</html>
