@@ -26,6 +26,10 @@
   <a href="#security">Security</a>
 </p>
 
+<p>
+  <img src="docs/images/showcase.png" alt="LaTeX Preview MCP side-by-side showcase: AI coding client running MCP tools on the left and live loopback PDF.js preview on the right" width="100%" />
+</p>
+
 </div>
 
 ---

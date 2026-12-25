@@ -26,6 +26,10 @@
   <a href="#安全">安全</a>
 </p>
 
+<p>
+  <img src="docs/images/showcase.png" alt="LaTeX Preview MCP 效果展示：左侧为 AI 编程客户端调用 MCP 工具，右侧为本地回环 PDF.js 实时预览" width="100%" />
+</p>
+
 </div>
 
 ---
