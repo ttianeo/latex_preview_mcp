@@ -18,6 +18,7 @@
     "url": "https://github.com/ttianeo/latex_preview_mcp/issues"
   },
   "type": "module",
+  "author": "tianeo",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
@@ -33,6 +34,7 @@
     "dist",
     "templates",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "README.md",
     "README_zh.md"
   ],
@@ -52,11 +54,11 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "chokidar": "^6.0.1",
-    "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "pdfjs-dist": "^6.5.438",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

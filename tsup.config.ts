@@ -22,6 +22,7 @@ function copyAssets(): void {
   const pdfjsFiles = [
     ['build/pdf.min.mjs', 'pdf.min.mjs'],
     ['build/pdf.worker.min.mjs', 'pdf.worker.min.mjs'],
+    ['LICENSE', 'LICENSE'],
   ] as const;
 
   for (const [srcRel, destRel] of pdfjsFiles) {
