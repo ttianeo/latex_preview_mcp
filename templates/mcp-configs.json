@@ -15,7 +15,7 @@
         "command": "npx",
         "args": [
           "-y",
-          "github:ttianeo/latex_preview_mcp"
+          "@tianeo/latex-preview-mcp"
         ]
       }
     }
@@ -38,7 +38,7 @@
         "command": "npx",
         "args": [
           "-y",
-          "github:ttianeo/latex_preview_mcp"
+          "@tianeo/latex-preview-mcp"
         ]
       }
     }
@@ -61,7 +61,7 @@
         "command": [
           "npx",
           "-y",
-          "github:ttianeo/latex_preview_mcp"
+          "@tianeo/latex-preview-mcp"
         ]
       }
     }
@@ -78,7 +78,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "github:ttianeo/latex_preview_mcp"
+        "@tianeo/latex-preview-mcp"
       ]
     }
   }

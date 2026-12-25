@@ -1,12 +1,30 @@
 {
-  "name": "latex-preview-mcp",
+  "name": "@tianeo/latex-preview-mcp",
   "version": "0.1.0",
   "description": "Universal LaTeX Preview MCP server with local loopback PDF.js viewer, debounced file watching, and visual page inspection.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "latex",
+    "tex",
+    "pdf",
+    "pdfjs",
+    "overleaf",
+    "preview",
+    "latexmk"
+  ],
+  "homepage": "https://github.com/ttianeo/latex_preview_mcp#readme",
+  "bugs": {
+    "url": "https://github.com/ttianeo/latex_preview_mcp/issues"
+  },
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ttianeo/latex_preview_mcp.git"
+    "url": "git+https://github.com/ttianeo/latex_preview_mcp.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "bin": {
     "latex-preview-mcp": "./dist/index.js"
@@ -24,6 +42,7 @@
   "scripts": {
     "build": "tsup",
     "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm run test:unit",
     "dev": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

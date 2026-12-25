@@ -1,0 +1,140 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+
+concurrency:
+  group: publish-npm-${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Ensure npm supports Trusted Publishing (>= 11.5.1)
+        run: |
+          npm --version
+          node -e '
+            const [maj, min, patch] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && patch >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$(npm --version)" || npm install -g npm@latest
+          npm --version
+
+      - name: Resolve package metadata and validate tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          TAG_NAME="${REF_NAME}"
+          if [ "${EVENT_NAME}" = "release" ]; then
+            TAG_NAME="${RELEASE_TAG}"
+          fi
+
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          TAG_VERSION="${TAG_NAME#v}"
+
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "pkg_name=${PKG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "pkg_version=${PKG_VERSION}" >> "$GITHUB_OUTPUT"
+
+          if [ "${TAG_VERSION}" != "${PKG_VERSION}" ]; then
+            echo "::error::Tag version (${TAG_NAME}) does not match package.json version (${PKG_VERSION})."
+            exit 1
+          fi
+
+          DIST_TAG="latest"
+          if [[ "${PKG_VERSION}" == *-* ]]; then
+            PRERELEASE_PART="${PKG_VERSION#*-}"
+            PRERELEASE_ID="${PRERELEASE_PART%%.*}"
+            if [[ "${PRERELEASE_ID}" =~ ^[A-Za-z][A-Za-z0-9-]*$ ]]; then
+              DIST_TAG="${PRERELEASE_ID}"
+            else
+              DIST_TAG="next"
+            fi
+          fi
+          echo "dist_tag=${DIST_TAG}" >> "$GITHUB_OUTPUT"
+
+          echo "Validated ${PKG_NAME}@${PKG_VERSION} from tag ${TAG_NAME} (npm dist-tag: ${DIST_TAG})"
+
+      - name: Check if version is already published
+        id: check
+        env:
+          PKG_NAME: ${{ steps.meta.outputs.pkg_name }}
+          PKG_VERSION: ${{ steps.meta.outputs.pkg_version }}
+        run: |
+          if PUBLISHED_VERSION="$(npm view "${PKG_NAME}@${PKG_VERSION}" version 2>/dev/null)" && [ "${PUBLISHED_VERSION}" = "${PKG_VERSION}" ]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "Package ${PKG_NAME}@${PKG_VERSION} is already published on npm. Skipping publish."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.check.outputs.already_published != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        if: steps.check.outputs.already_published != 'true'
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        if: steps.check.outputs.already_published != 'true'
+        run: pnpm run test:unit
+
+      - name: Build package
+        if: steps.check.outputs.already_published != 'true'
+        run: pnpm run build
+
+      - name: Verify tarball contents
+        if: steps.check.outputs.already_published != 'true'
+        run: npm pack --dry-run
+
+      - name: Publish to npm
+        if: steps.check.outputs.already_published != 'true'
+        env:
+          DIST_TAG: ${{ steps.meta.outputs.dist_tag }}
+        run: |
+          if [ "${DIST_TAG}" = "latest" ]; then
+            npm publish --provenance --access public
+          else
+            npm publish --provenance --access public --tag "${DIST_TAG}"
+          fi
+
+      - name: Write job summary
+        env:
+          PKG_NAME: ${{ steps.meta.outputs.pkg_name }}
+          PKG_VERSION: ${{ steps.meta.outputs.pkg_version }}
+          DIST_TAG: ${{ steps.meta.outputs.dist_tag }}
+          ALREADY_PUBLISHED: ${{ steps.check.outputs.already_published }}
+        run: |
+          if [ "${ALREADY_PUBLISHED}" = "true" ]; then
+            echo "Skipped publishing \`${PKG_NAME}@${PKG_VERSION}\` because this version is already live on npm." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Published [\`${PKG_NAME}@${PKG_VERSION}\`](https://www.npmjs.com/package/${PKG_NAME}/v/${PKG_VERSION}) (dist-tag: \`${DIST_TAG}\`) with npm provenance." >> "$GITHUB_STEP_SUMMARY"
+          fi

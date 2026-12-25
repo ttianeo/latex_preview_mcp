@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import packageJson from '../../package.json' with { type: 'json' };
 import type { PreviewHttpServer } from '../server/http-server.js';
 import type { BuildManagerInterface, PageRendererInterface, ServerConfig } from '../types.js';
 import type { Logger } from '../utils/logger.js';
@@ -25,7 +26,7 @@ export function createLatexMcpServer(deps: CreateLatexMcpServerDeps): McpServer 
   const mcpServer = new McpServer(
     {
       name: 'latex-preview-mcp',
-      version: '0.1.0',
+      version: packageJson.version,
     },
     {
       instructions: MCP_SERVER_INSTRUCTIONS,

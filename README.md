@@ -5,14 +5,15 @@
 **Local LaTeX compilation, live PDF.js loopback preview, and on-demand page image checks for MCP coding tools, keeping your Overleaf Git working tree clean.**
 
 <p>
+  <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
   <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
+  <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
 </p>
 
 <p>
-  <strong>English</strong> | <a href="README_zh.md">简体中文</a>
+  <strong>English</strong> | <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/README_zh.md">简体中文</a>
 </p>
 
 <p>
@@ -27,7 +28,7 @@
 </p>
 
 <p>
-  <img src="docs/images/showcase.png" alt="LaTeX Preview MCP side-by-side showcase: AI coding client running MCP tools on the left and live loopback PDF.js preview on the right" width="100%" />
+  <img src="https://raw.githubusercontent.com/ttianeo/latex_preview_mcp/main/docs/images/showcase.png" alt="LaTeX Preview MCP side-by-side showcase: AI coding client running MCP tools on the left and live loopback PDF.js preview on the right" width="100%" />
 </p>
 
 </div>
@@ -68,7 +69,7 @@ flowchart LR
 Run the server directly with `npx`:
 
 ```bash
-npx -y github:ttianeo/latex_preview_mcp
+npx -y @tianeo/latex-preview-mcp
 ```
 
 Add the standard `mcpServers` entry to your MCP client:
@@ -78,7 +79,7 @@ Add the standard `mcpServers` entry to your MCP client:
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -94,7 +95,7 @@ The server speaks standard MCP over `stdio` and works across MCP-compatible codi
 Add via CLI:
 
 ```bash
-claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
+claude mcp add latex-preview -- npx -y @tianeo/latex-preview-mcp
 ```
 
 Or add to `.mcp.json` / `~/.claude.json`:
@@ -104,7 +105,7 @@ Or add to `.mcp.json` / `~/.claude.json`:
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -122,7 +123,7 @@ Add to `.cursor/mcp.json` or `~/.cursor/mcp.json`:
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -141,7 +142,7 @@ Add to `.vscode/mcp.json`:
     "latex-preview": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -159,7 +160,7 @@ Add to your Windsurf MCP config (`mcp_config.json`):
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -177,7 +178,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -193,7 +194,7 @@ Add to `~/.codex/config.toml`:
 ```toml
 [mcp_servers.latex-preview]
 command = "npx"
-args = ["-y", "github:ttianeo/latex_preview_mcp"]
+args = ["-y", "@tianeo/latex-preview-mcp"]
 ```
 
 </details>
@@ -208,7 +209,7 @@ Add to `opencode.json`:
   "mcp": {
     "latex-preview": {
       "type": "local",
-      "command": ["npx", "-y", "github:ttianeo/latex_preview_mcp"]
+      "command": ["npx", "-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -222,11 +223,11 @@ Ready-to-copy client snippets and model instruction templates live in `templates
 
 | File | Purpose |
 | :--- | :--- |
-| [templates/AGENTS.md](templates/AGENTS.md) | Universal agent instructions for LaTeX editing and preview |
-| [templates/CLAUDE.md](templates/CLAUDE.md) | Claude Code project instructions |
-| [templates/latex-preview.mdc](templates/latex-preview.mdc) | Cursor rule file for `.cursor/rules/` (`*.tex`, `*.bib`, `*.cls`, `*.sty`) |
-| [templates/copilot-instructions.md](templates/copilot-instructions.md) | VS Code Copilot instructions (`.github/copilot-instructions.md`) |
-| [templates/mcp-configs.json](templates/mcp-configs.json) | Combined JSON/TOML reference snippets for supported clients |
+| [templates/AGENTS.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/AGENTS.md) | Universal agent instructions for LaTeX editing and preview |
+| [templates/CLAUDE.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/CLAUDE.md) | Claude Code project instructions |
+| [templates/latex-preview.mdc](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/latex-preview.mdc) | Cursor rule file for `.cursor/rules/` (`*.tex`, `*.bib`, `*.cls`, `*.sty`) |
+| [templates/copilot-instructions.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/copilot-instructions.md) | VS Code Copilot instructions (`.github/copilot-instructions.md`) |
+| [templates/mcp-configs.json](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/mcp-configs.json) | Combined JSON/TOML reference snippets for supported clients |
 
 ## Usage
 
@@ -346,7 +347,7 @@ Example passing CLI flags in `mcpServers`:
       "command": "npx",
       "args": [
         "-y",
-        "github:ttianeo/latex_preview_mcp",
+        "@tianeo/latex-preview-mcp",
         "--port=3123",
         "--open-browser=auto"
       ]
@@ -394,4 +395,4 @@ The default `--open-browser=never` returns `http://127.0.0.1:<port>/p/<projectId
 
 ## License
 
-Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)**. See [LICENSE](LICENSE) for the full text and [the-shop/mitnc](https://github.com/the-shop/mitnc) for upstream details.
+Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)**. See [LICENSE](https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE) for the full text and [the-shop/mitnc](https://github.com/the-shop/mitnc) for upstream details.

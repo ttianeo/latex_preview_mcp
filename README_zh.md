@@ -5,14 +5,15 @@
 **面向 MCP 编程客户端的本地 LaTeX 编译、离线 PDF.js 实时预览与按需页面图像核验服务，保持 Overleaf Git 工作区整洁。**
 
 <p>
+  <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
   <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
+  <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
 </p>
 
 <p>
-  <a href="README.md">English</a> | <strong>简体中文</strong>
+  <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/README.md">English</a> | <strong>简体中文</strong>
 </p>
 
 <p>
@@ -27,7 +28,7 @@
 </p>
 
 <p>
-  <img src="docs/images/showcase.png" alt="LaTeX Preview MCP 效果展示：左侧为 AI 编程客户端调用 MCP 工具，右侧为本地回环 PDF.js 实时预览" width="100%" />
+  <img src="https://raw.githubusercontent.com/ttianeo/latex_preview_mcp/main/docs/images/showcase.png" alt="LaTeX Preview MCP 效果展示：左侧为 AI 编程客户端调用 MCP 工具，右侧为本地回环 PDF.js 实时预览" width="100%" />
 </p>
 
 </div>
@@ -68,7 +69,7 @@ flowchart LR
 使用 `npx` 直接运行服务：
 
 ```bash
-npx -y github:ttianeo/latex_preview_mcp
+npx -y @tianeo/latex-preview-mcp
 ```
 
 在 MCP 客户端中加入通用 `mcpServers` 配置：
@@ -78,7 +79,7 @@ npx -y github:ttianeo/latex_preview_mcp
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -94,7 +95,7 @@ npx -y github:ttianeo/latex_preview_mcp
 通过命令行添加：
 
 ```bash
-claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
+claude mcp add latex-preview -- npx -y @tianeo/latex-preview-mcp
 ```
 
 或在 `.mcp.json` / `~/.claude.json` 中配置：
@@ -104,7 +105,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -122,7 +123,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -141,7 +142,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
     "latex-preview": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -159,7 +160,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -177,7 +178,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
   "mcpServers": {
     "latex-preview": {
       "command": "npx",
-      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+      "args": ["-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -193,7 +194,7 @@ claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
 ```toml
 [mcp_servers.latex-preview]
 command = "npx"
-args = ["-y", "github:ttianeo/latex_preview_mcp"]
+args = ["-y", "@tianeo/latex-preview-mcp"]
 ```
 
 </details>
@@ -208,7 +209,7 @@ args = ["-y", "github:ttianeo/latex_preview_mcp"]
   "mcp": {
     "latex-preview": {
       "type": "local",
-      "command": ["npx", "-y", "github:ttianeo/latex_preview_mcp"]
+      "command": ["npx", "-y", "@tianeo/latex-preview-mcp"]
     }
   }
 }
@@ -222,11 +223,11 @@ args = ["-y", "github:ttianeo/latex_preview_mcp"]
 
 | 文件 | 用途 |
 | :--- | :--- |
-| [templates/AGENTS.md](templates/AGENTS.md) | 通用 LaTeX 编辑与预览规则 |
-| [templates/CLAUDE.md](templates/CLAUDE.md) | Claude Code 项目规则模板 |
-| [templates/latex-preview.mdc](templates/latex-preview.mdc) | Cursor `.cursor/rules/` 规则模板（匹配 `*.tex`、`*.bib`、`*.cls`、`*.sty`） |
-| [templates/copilot-instructions.md](templates/copilot-instructions.md) | VS Code Copilot 规则模板（`.github/copilot-instructions.md`） |
-| [templates/mcp-configs.json](templates/mcp-configs.json) | 各客户端 JSON/TOML 接入配置参考 |
+| [templates/AGENTS.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/AGENTS.md) | 通用 LaTeX 编辑与预览规则 |
+| [templates/CLAUDE.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/CLAUDE.md) | Claude Code 项目规则模板 |
+| [templates/latex-preview.mdc](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/latex-preview.mdc) | Cursor `.cursor/rules/` 规则模板（匹配 `*.tex`、`*.bib`、`*.cls`、`*.sty`） |
+| [templates/copilot-instructions.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/copilot-instructions.md) | VS Code Copilot 规则模板（`.github/copilot-instructions.md`） |
+| [templates/mcp-configs.json](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/mcp-configs.json) | 各客户端 JSON/TOML 接入配置参考 |
 
 ## 使用示例
 
@@ -346,7 +347,7 @@ CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=
       "command": "npx",
       "args": [
         "-y",
-        "github:ttianeo/latex_preview_mcp",
+        "@tianeo/latex-preview-mcp",
         "--port=3123",
         "--open-browser=auto"
       ]
@@ -394,4 +395,4 @@ CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=
 
 ## 许可证
 
-本项目采用 **MIT + NO CLAUDE License（`MITNC-1.0`）** 许可，详见 [LICENSE](LICENSE) 与上游仓库 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
+本项目采用 **MIT + NO CLAUDE License（`MITNC-1.0`）** 许可，详见 [LICENSE](https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE) 与上游仓库 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
