@@ -318,7 +318,7 @@ Example passing CLI flags in `mcpServers`:
 <details>
 <summary><strong>Where is the compiled PDF stored, and why is my repository still clean?</strong></summary>
 
-All intermediate files and PDFs are written under `${dataDir}/builds/<projectId>/{work,artifacts,renders}/` so `git status` in cloned Overleaf repositories stays clean. Use the **Download PDF** button in the preview toolbar or fetch the `pdfUrl` returned by `latex_preview` whenever you need a copy of the PDF.
+All intermediate files and PDFs are written under `${dataDir}/builds/<projectId>/{work,artifacts,renders}/` so `git status` in cloned Overleaf repositories stays clean. Open the **Recompile** dropdown menu in the preview toolbar and select **Download PDF**, or fetch the `pdfUrl` returned by `latex_preview`, whenever you need a copy of the PDF.
 
 </details>
 

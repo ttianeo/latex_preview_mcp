@@ -318,7 +318,7 @@ CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=
 <details>
 <summary><strong>编译后的 PDF 存放在哪里？为什么项目目录里看不到产物？</strong></summary>
 
-所有编译中间文件与 PDF 均保存在隔离目录 `${dataDir}/builds/<projectId>/{work,artifacts,renders}/`，以保证克隆的 Overleaf Git 仓库 `git status` 干净。如需导出 PDF，可点击预览页工具栏中的 **Download PDF** 按钮，或直接访问 `latex_preview` 返回的 `pdfUrl`。
+所有编译中间文件与 PDF 均保存在隔离目录 `${dataDir}/builds/<projectId>/{work,artifacts,renders}/`，以保证克隆的 Overleaf Git 仓库 `git status` 干净。如需导出 PDF，可在预览页工具栏点击 **Recompile** 右侧下拉菜单中的 **Download PDF**，或直接访问 `latex_preview` 返回的 `pdfUrl`。
 
 </details>
 

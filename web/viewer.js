@@ -40,10 +40,19 @@ const els = {
   statusBadge: document.getElementById('statusBadge'),
   statusSpinner: document.getElementById('statusSpinner'),
   statusText: document.getElementById('statusText'),
+  statusErrCount: document.getElementById('statusErrCount'),
+  statusWarnCount: document.getElementById('statusWarnCount'),
+  splitActionsWrap: document.getElementById('splitActionsWrap'),
   recompileBtn: document.getElementById('recompileBtn'),
+  actionsMenuBtn: document.getElementById('actionsMenuBtn'),
+  actionsMenu: document.getElementById('actionsMenu'),
   watchBtn: document.getElementById('watchBtn'),
+  watchSwitch: document.getElementById('watchSwitch'),
   downloadBtn: document.getElementById('downloadBtn'),
+  diagMenuBtn: document.getElementById('diagMenuBtn'),
+  diagMenuBadge: document.getElementById('diagMenuBadge'),
   themeBtn: document.getElementById('themeBtn'),
+  themeSwitch: document.getElementById('themeSwitch'),
   connectionBanner: document.getElementById('connectionBanner'),
   viewport: document.getElementById('viewport'),
   pagesContainer: document.getElementById('pagesContainer'),
@@ -81,6 +90,20 @@ const state = {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   storageSet('latex-preview-theme', theme);
+  const isDark = theme === 'dark';
+  if (els.themeBtn) {
+    els.themeBtn.setAttribute('aria-checked', String(isDark));
+  }
+  if (els.themeSwitch) {
+    els.themeSwitch.classList.toggle('is-on', isDark);
+  }
+}
+
+function setActionsMenuOpen(open) {
+  if (!els.actionsMenu || !els.actionsMenuBtn || !els.splitActionsWrap) return;
+  els.actionsMenu.classList.toggle('hidden', !open);
+  els.actionsMenuBtn.setAttribute('aria-expanded', String(open));
+  els.splitActionsWrap.classList.toggle('menu-open', open);
 }
 
 {
@@ -104,20 +127,80 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-function setStatusBadge(kind, text, spinning = false) {
-  els.statusBadge.classList.remove('badge-ok', 'badge-err', 'badge-busy', 'badge-idle');
-  els.statusBadge.classList.add(kind);
-  els.statusText.textContent = text;
+function setStatusBadge(kind, options = {}) {
+  const {
+    text = '',
+    spinning = false,
+    detail = '',
+    errCount = 0,
+    warnCount = 0,
+  } = options;
+
+  els.statusBadge.classList.remove('status-ok', 'status-err', 'status-err-text', 'status-busy', 'status-idle');
+  if (kind) {
+    els.statusBadge.classList.add(kind);
+  }
+
   els.statusSpinner.classList.toggle('hidden', !spinning);
+
+  els.statusText.textContent = text;
+  els.statusText.classList.toggle('hidden', !text);
+
+  if (errCount > 0) {
+    els.statusErrCount.textContent = String(errCount);
+    els.statusErrCount.classList.remove('hidden');
+  } else {
+    els.statusErrCount.textContent = '';
+    els.statusErrCount.classList.add('hidden');
+  }
+
+  if (warnCount > 0) {
+    els.statusWarnCount.textContent = String(warnCount);
+    els.statusWarnCount.classList.remove('hidden');
+  } else {
+    els.statusWarnCount.textContent = '';
+    els.statusWarnCount.classList.add('hidden');
+  }
+
+  const hasContent = Boolean(spinning || text || errCount > 0 || warnCount > 0);
+  els.statusBadge.classList.toggle('hidden', !hasContent);
+
+  els.statusBadge.title = detail
+    ? `${detail} — Click to toggle diagnostics`
+    : 'Toggle Diagnostics Drawer';
+}
+
+function formatSuccessTooltip({ durationMs, pageCount, totalWarnings, buildId }) {
+  const parts = ['Compiled'];
+  if (buildId != null) parts.push(`#${buildId}`);
+  if (durationMs != null) parts.push(`${(durationMs / 1000).toFixed(1)}s`);
+  if (pageCount != null) parts.push(`${pageCount}p`);
+  if (totalWarnings > 0) {
+    parts.push(`${totalWarnings} warning${totalWarnings === 1 ? '' : 's'}`);
+  }
+  return parts.join(' · ');
+}
+
+function formatFailedTooltip({ totalErrors, totalWarnings, buildId }) {
+  const parts = [buildId != null ? `Build #${buildId} failed` : 'Compilation failed'];
+  const errCount = totalErrors || 1;
+  parts.push(`${errCount} error${errCount === 1 ? '' : 's'}`);
+  if (totalWarnings > 0) {
+    parts.push(`${totalWarnings} warning${totalWarnings === 1 ? '' : 's'}`);
+  }
+  return parts.join(' · ');
 }
 
 function updateWatchButton(watchState) {
   state.watchState = watchState;
   const active = watchState === 'running';
-  els.watchBtn.textContent = active ? 'Watch: On' : 'Watch: Off';
+  els.watchBtn.setAttribute('aria-checked', String(active));
+  if (els.watchSwitch) {
+    els.watchSwitch.classList.toggle('is-on', active);
+  }
   els.watchBtn.title = active
-    ? 'Auto-recompile is active (click to pause)'
-    : 'Auto-recompile is paused (click to resume)';
+    ? 'Auto-compile is on (click to pause)'
+    : 'Auto-compile is off (click to enable)';
 }
 
 function updateDownloadLink(buildId) {
@@ -126,9 +209,11 @@ function updateDownloadLink(buildId) {
       String(buildId),
     )}&download=1`;
     els.downloadBtn.classList.remove('disabled');
+    els.downloadBtn.removeAttribute('aria-disabled');
   } else {
     els.downloadBtn.href = '#';
     els.downloadBtn.classList.add('disabled');
+    els.downloadBtn.setAttribute('aria-disabled', 'true');
   }
 }
 
@@ -140,6 +225,20 @@ function renderDiagnostics(diagnostics, notices, metaText = '') {
   const warnCount = state.diagnostics.filter((d) => d.severity === 'warning').length;
   els.diagSummary.textContent = `Diagnostics (${errCount} errors, ${warnCount} warnings)`;
   els.diagMeta.textContent = metaText;
+
+  if (els.diagMenuBadge) {
+    els.diagMenuBadge.classList.remove('hidden', 'badge-err', 'badge-warn');
+    if (errCount > 0) {
+      els.diagMenuBadge.textContent = String(errCount);
+      els.diagMenuBadge.classList.add('badge-err');
+    } else if (warnCount > 0) {
+      els.diagMenuBadge.textContent = String(warnCount);
+      els.diagMenuBadge.classList.add('badge-warn');
+    } else {
+      els.diagMenuBadge.textContent = '';
+      els.diagMenuBadge.classList.add('hidden');
+    }
+  }
 
   if (state.diagnostics.length === 0 && state.notices.length === 0) {
     els.diagBody.innerHTML = '<div class="muted">No errors or warnings.</div>';
@@ -559,27 +658,38 @@ function applyProjectSnapshot(snapshot) {
   );
 
   if (snapshot.status === 'compiling') {
-    setStatusBadge('badge-busy', 'Compiling...', true);
+    setStatusBadge('status-busy', {
+      text: 'Compiling',
+      spinning: true,
+      detail: 'Compiling LaTeX',
+    });
   } else if (snapshot.status === 'succeeded') {
-    const sec =
-      snapshot.lastBuildDurationMs != null
-        ? `${(snapshot.lastBuildDurationMs / 1000).toFixed(1)}s`
-        : '';
-    const pages = snapshot.pageCount != null ? `${snapshot.pageCount}p` : '';
-    const suffix = [sec, pages].filter(Boolean).join(' · ');
-    const warnTag = snapshot.totalWarnings > 0 ? ` (${snapshot.totalWarnings}w)` : '';
-    setStatusBadge('badge-ok', suffix ? `Compiled · ${suffix}${warnTag}` : `Compiled${warnTag}`);
+    const warnCount = snapshot.totalWarnings || 0;
+    setStatusBadge('status-ok', {
+      warnCount,
+      detail: formatSuccessTooltip({
+        durationMs: snapshot.lastBuildDurationMs,
+        pageCount: snapshot.pageCount,
+        totalWarnings: warnCount,
+      }),
+    });
     if (snapshot.totalErrors === 0) {
       setDrawerOpen(false);
     }
   } else if (snapshot.status === 'failed') {
-    setStatusBadge(
-      'badge-err',
-      `Failed (${snapshot.totalErrors || 1} err${snapshot.totalWarnings ? `, ${snapshot.totalWarnings}w` : ''})`,
-    );
+    const errCount = snapshot.totalErrors || 1;
+    const warnCount = snapshot.totalWarnings || 0;
+    setStatusBadge('status-err', {
+      errCount,
+      warnCount,
+      detail: formatFailedTooltip({
+        totalErrors: errCount,
+        totalWarnings: warnCount,
+      }),
+    });
     setDrawerOpen(true);
   } else {
-    setStatusBadge('badge-idle', 'Idle');
+    setStatusBadge('status-idle', { detail: 'Idle' });
   }
 
   if (snapshot.lastGoodBuildId != null) {
@@ -609,7 +719,7 @@ async function syncFromStatus() {
       cache: 'no-store',
     });
     if (resp.status === 404) {
-      setStatusBadge('badge-err', 'Not Found');
+      setStatusBadge('status-err-text', { text: 'Not Found', detail: 'Project not found' });
       els.emptyState.classList.remove('hidden');
       els.emptyTitle.textContent = 'Project Not Found';
       els.emptyMessage.textContent = `No active project with ID "${projectId}". Open the Hub to see active projects.`;
@@ -621,7 +731,10 @@ async function syncFromStatus() {
     const snapshot = await resp.json();
     applyProjectSnapshot(snapshot);
   } catch (err) {
-    setStatusBadge('badge-err', 'Offline');
+    setStatusBadge('status-err-text', {
+      text: 'Offline',
+      detail: 'Unable to connect to preview server',
+    });
     if (!state.pdfDoc) {
       els.emptyState.classList.remove('hidden');
       els.emptyTitle.textContent = 'Unable to Connect';
@@ -660,20 +773,33 @@ function connectSse() {
   es.addEventListener('build_started', (ev) => {
     try {
       const data = JSON.parse(ev.data);
-      setStatusBadge('badge-busy', `Compiling #${data.buildId}...`, true);
+      setStatusBadge('status-busy', {
+        text: 'Compiling',
+        spinning: true,
+        detail: data.buildId != null ? `Compiling build #${data.buildId}` : 'Compiling LaTeX',
+      });
     } catch {
-      setStatusBadge('badge-busy', 'Compiling...', true);
+      setStatusBadge('status-busy', {
+        text: 'Compiling',
+        spinning: true,
+        detail: 'Compiling LaTeX',
+      });
     }
   });
 
   es.addEventListener('build_succeeded', (ev) => {
     try {
       const data = JSON.parse(ev.data);
-      const sec = data.durationMs != null ? `${(data.durationMs / 1000).toFixed(1)}s` : '';
-      const pages = data.pageCount != null ? `${data.pageCount}p` : '';
-      const suffix = [sec, pages].filter(Boolean).join(' · ');
-      const warnTag = data.totalWarnings > 0 ? ` (${data.totalWarnings}w)` : '';
-      setStatusBadge('badge-ok', suffix ? `Compiled · ${suffix}${warnTag}` : `Compiled${warnTag}`);
+      const warnCount = data.totalWarnings || 0;
+      setStatusBadge('status-ok', {
+        warnCount,
+        detail: formatSuccessTooltip({
+          durationMs: data.durationMs,
+          pageCount: data.pageCount,
+          totalWarnings: warnCount,
+          buildId: data.buildId,
+        }),
+      });
       renderDiagnostics(data.diagnostics, data.notices, `Build #${data.buildId} · ${data.engine}`);
       if ((data.totalErrors || 0) === 0) {
         setDrawerOpen(false);
@@ -689,10 +815,17 @@ function connectSse() {
   es.addEventListener('build_failed', (ev) => {
     try {
       const data = JSON.parse(ev.data);
-      setStatusBadge(
-        'badge-err',
-        `Failed (${data.totalErrors || 1} err${data.totalWarnings ? `, ${data.totalWarnings}w` : ''})`,
-      );
+      const errCount = data.totalErrors || 1;
+      const warnCount = data.totalWarnings || 0;
+      setStatusBadge('status-err', {
+        errCount,
+        warnCount,
+        detail: formatFailedTooltip({
+          totalErrors: errCount,
+          totalWarnings: warnCount,
+          buildId: data.buildId,
+        }),
+      });
       const meta = data.keptPreviousPdf
         ? `Build #${data.buildId} failed · Showing previous PDF (build #${data.lastGoodBuildId})`
         : `Build #${data.buildId} failed`;
@@ -805,6 +938,7 @@ els.copyDiagBtn.addEventListener('click', async () => {
 });
 
 els.recompileBtn.addEventListener('click', async () => {
+  setActionsMenuOpen(false);
   if (!projectId) return;
   els.recompileBtn.disabled = true;
   try {
@@ -819,6 +953,26 @@ els.recompileBtn.addEventListener('click', async () => {
   } finally {
     els.recompileBtn.disabled = false;
   }
+});
+
+els.actionsMenuBtn.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  setActionsMenuOpen(els.actionsMenu.classList.contains('hidden'));
+});
+
+document.addEventListener('click', (ev) => {
+  if (!els.actionsMenu.classList.contains('hidden') && !els.splitActionsWrap.contains(ev.target)) {
+    setActionsMenuOpen(false);
+  }
+});
+
+els.downloadBtn.addEventListener('click', () => {
+  setActionsMenuOpen(false);
+});
+
+els.diagMenuBtn.addEventListener('click', () => {
+  setDrawerOpen(els.diagDrawer.classList.contains('collapsed'));
+  setActionsMenuOpen(false);
 });
 
 els.watchBtn.addEventListener('click', async () => {
@@ -872,6 +1026,11 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !els.actionsMenu.classList.contains('hidden')) {
+    setActionsMenuOpen(false);
+    els.actionsMenuBtn.focus();
+    return;
+  }
   const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
   if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
   if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') {
