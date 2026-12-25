@@ -1,6 +1,6 @@
-English | [简体中文](README_zh.md)
+# latex_preview_mcp
 
-# `latex_preview_mcp`
+English | [简体中文](README_zh.md)
 
 `latex_preview_mcp` is a standard Model Context Protocol (MCP) server for compiling, watching, and previewing local LaTeX projects, including repositories cloned from Overleaf. It runs over `stdio` alongside a loopback HTTP server on `127.0.0.1` that serves an offline PDF.js viewer with Server-Sent Events (SSE) updates.
 

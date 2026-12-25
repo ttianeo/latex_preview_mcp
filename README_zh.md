@@ -1,6 +1,6 @@
-[English](README.md) | 简体中文
+# latex_preview_mcp
 
-# `latex_preview_mcp`
+[English](README.md) | 简体中文
 
 `latex_preview_mcp` 是面向本地克隆 Overleaf 项目的标准 MCP 服务，提供 LaTeX 编译、本地预览、文件监听与页面图像渲染功能。服务通过标准 `stdio` 接入 MCP 客户端，并在本地回环地址 `127.0.0.1` 启动离线 PDF.js 预览服务，借助 SSE 实时同步最新编译结果。
 
