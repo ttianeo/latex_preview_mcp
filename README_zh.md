@@ -1,4 +1,4 @@
-# latex_preview_mcp
+# Latex Preview MCP
 
 [English](README.md) | 简体中文
 
