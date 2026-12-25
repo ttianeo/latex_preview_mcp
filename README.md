@@ -90,30 +90,6 @@ Add the standard `mcpServers` entry to your MCP client:
 The server speaks standard MCP over `stdio` and works across MCP-compatible coding clients.
 
 <details>
-<summary><strong>Claude Code</strong></summary>
-
-Add via CLI:
-
-```bash
-claude mcp add latex-preview -- npx -y @tianeo/latex-preview-mcp
-```
-
-Or add to `.mcp.json` / `~/.claude.json`:
-
-```json
-{
-  "mcpServers": {
-    "latex-preview": {
-      "command": "npx",
-      "args": ["-y", "@tianeo/latex-preview-mcp"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
 <summary><strong>Cursor</strong></summary>
 
 Add to `.cursor/mcp.json` or `~/.cursor/mcp.json`:
@@ -169,24 +145,6 @@ Add to your Windsurf MCP config (`mcp_config.json`):
 </details>
 
 <details>
-<summary><strong>Claude Desktop</strong></summary>
-
-Add to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "latex-preview": {
-      "command": "npx",
-      "args": ["-y", "@tianeo/latex-preview-mcp"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
 <summary><strong>Codex CLI</strong></summary>
 
 Add to `~/.codex/config.toml`:
@@ -224,7 +182,6 @@ Ready-to-copy client snippets and model instruction templates live in `templates
 | File | Purpose |
 | :--- | :--- |
 | [templates/AGENTS.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/AGENTS.md) | Universal agent instructions for LaTeX editing and preview |
-| [templates/CLAUDE.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/CLAUDE.md) | Claude Code project instructions |
 | [templates/latex-preview.mdc](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/latex-preview.mdc) | Cursor rule file for `.cursor/rules/` (`*.tex`, `*.bib`, `*.cls`, `*.sty`) |
 | [templates/copilot-instructions.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/copilot-instructions.md) | VS Code Copilot instructions (`.github/copilot-instructions.md`) |
 | [templates/mcp-configs.json](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/mcp-configs.json) | Combined JSON/TOML reference snippets for supported clients |

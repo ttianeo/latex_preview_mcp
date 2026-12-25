@@ -90,30 +90,6 @@ npx -y @tianeo/latex-preview-mcp
 本服务遵循标准 `stdio` MCP 协议，支持各类兼容 MCP 的客户端。
 
 <details>
-<summary><strong>Claude Code</strong></summary>
-
-通过命令行添加：
-
-```bash
-claude mcp add latex-preview -- npx -y @tianeo/latex-preview-mcp
-```
-
-或在 `.mcp.json` / `~/.claude.json` 中配置：
-
-```json
-{
-  "mcpServers": {
-    "latex-preview": {
-      "command": "npx",
-      "args": ["-y", "@tianeo/latex-preview-mcp"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
 <summary><strong>Cursor</strong></summary>
 
 添加到 `.cursor/mcp.json` 或 `~/.cursor/mcp.json`：
@@ -169,24 +145,6 @@ claude mcp add latex-preview -- npx -y @tianeo/latex-preview-mcp
 </details>
 
 <details>
-<summary><strong>Claude Desktop</strong></summary>
-
-添加到 `claude_desktop_config.json`：
-
-```json
-{
-  "mcpServers": {
-    "latex-preview": {
-      "command": "npx",
-      "args": ["-y", "@tianeo/latex-preview-mcp"]
-    }
-  }
-}
-```
-
-</details>
-
-<details>
 <summary><strong>Codex CLI</strong></summary>
 
 添加到 `~/.codex/config.toml`：
@@ -224,7 +182,6 @@ args = ["-y", "@tianeo/latex-preview-mcp"]
 | 文件 | 用途 |
 | :--- | :--- |
 | [templates/AGENTS.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/AGENTS.md) | 通用 LaTeX 编辑与预览规则 |
-| [templates/CLAUDE.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/CLAUDE.md) | Claude Code 项目规则模板 |
 | [templates/latex-preview.mdc](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/latex-preview.mdc) | Cursor `.cursor/rules/` 规则模板（匹配 `*.tex`、`*.bib`、`*.cls`、`*.sty`） |
 | [templates/copilot-instructions.md](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/copilot-instructions.md) | VS Code Copilot 规则模板（`.github/copilot-instructions.md`） |
 | [templates/mcp-configs.json](https://github.com/ttianeo/latex_preview_mcp/blob/main/templates/mcp-configs.json) | 各客户端 JSON/TOML 接入配置参考 |

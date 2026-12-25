@@ -1,5 +1,5 @@
 {
-  "claudeCode_cursor_windsurf_claudeDesktop_local": {
+  "cursor_windsurf_local": {
     "mcpServers": {
       "latex-preview": {
         "command": "node",
@@ -9,7 +9,7 @@
       }
     }
   },
-  "claudeCode_cursor_windsurf_claudeDesktop_npx": {
+  "cursor_windsurf_npx": {
     "mcpServers": {
       "latex-preview": {
         "command": "npx",
