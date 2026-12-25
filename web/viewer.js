@@ -291,11 +291,8 @@ async function renderPageIntoSlot(pdfDoc, pageNum, slot, scale, seq) {
   offscreen.style.width = `${Math.floor(viewport.width)}px`;
   offscreen.style.height = `${Math.floor(viewport.height)}px`;
 
-  const ctx = offscreen.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const renderTask = page.render({ canvasContext: ctx, viewport });
+  const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
+  const renderTask = page.render({ canvas: offscreen, viewport, transform });
   state.renderTasks.set(pageNum, renderTask);
 
   try {
@@ -472,7 +469,8 @@ async function loadPdfBuild(buildId, explicitPage = null) {
       cMapUrl: '/assets/pdfjs/cmaps/',
       cMapPacked: true,
       standardFontDataUrl: '/assets/pdfjs/standard_fonts/',
-      isEvalSupported: false,
+      wasmUrl: '/assets/pdfjs/wasm/',
+      iccUrl: '/assets/pdfjs/iccs/',
     });
 
     const newDoc = await loadingTask.promise;

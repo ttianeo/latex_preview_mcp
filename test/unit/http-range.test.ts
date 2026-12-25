@@ -465,6 +465,23 @@ describe('PreviewHttpServer, HTTP Range, CSRF & SSE', () => {
     });
     expect(workerResp.statusCode).toBe(200);
 
+    const wasmResp = await sendRawRequest({
+      port,
+      method: 'HEAD',
+      path: '/assets/pdfjs/wasm/qcms_bg.wasm',
+      headers: baseHeaders,
+    });
+    expect(wasmResp.statusCode).toBe(200);
+    expect(wasmResp.headers['content-type']).toBe('application/wasm');
+
+    const iccResp = await sendRawRequest({
+      port,
+      method: 'HEAD',
+      path: '/assets/pdfjs/iccs/CGATS001Compat-v2-micro.icc',
+      headers: baseHeaders,
+    });
+    expect(iccResp.statusCode).toBe(200);
+
     const traversal = await sendRawRequest({
       port,
       path: '/assets/pdfjs/..%2Fpackage.json',

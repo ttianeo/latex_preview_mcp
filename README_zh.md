@@ -6,7 +6,7 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13" />
   <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
   <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
   <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
@@ -52,13 +52,13 @@ flowchart LR
 - **Overleaf 多文件主文档识别**：传入 `sections/method.tex` 等子文件时，按 `% !TEX root`、`\documentclass[...]{subfiles}` 或向上最多 2 层父目录查找（遇 `.git` 停止）自动定位主文档。
 - **编译引擎选择**：按显式参数、`% !TEX [TS-]program` 注释与源码特征（`ctex`、`xeCJK`、`fontspec`、CJK 字符、`luacode`、`\directlua`）选用 `xelatex`、`lualatex` 或 `pdflatex`。
 - **保持 Git 工作区整洁**：编译中间文件 `work/`、不可变产物 `artifacts/build-<buildId>.pdf`（保留最近 3 份）与页面渲染缓存 `renders/` 均存放于 `${dataDir}/builds/<projectId>/`。`epstopdf-base` 输出同步重定向至 `work/`，源码目录不产生 `.pdf`、`.aux`、`.log` 或 `*-eps-converted-to.pdf`。
-- **离线 PDF.js 实时预览**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/` 与 `standard_fonts/`。重编完成后通过 SSE 原地刷新并保持 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中显示结构化诊断。
-- **监听防抖与 4 路编译合并**：基于 `chokidar` v4（默认防抖 `400ms`、最大等待 `2000ms`）与 `snapshotHash` 校验，合并防抖定时器、缓存命中、在途一致编译与过期补编。
+- **离线 PDF.js 实时预览**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/`、`standard_fonts/`、`wasm/` 与 `iccs/`。重编完成后通过 SSE 原地刷新并保持 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中显示结构化诊断。
+- **监听防抖与 4 路编译合并**：基于 `chokidar` v6（默认防抖 `400ms`、最大等待 `2000ms`）与 `snapshotHash` 校验，合并防抖定时器、缓存命中、在途一致编译与过期补编。
 - **按需 PNG 页面图像核验**：提供 `latex_render_page_image`，调用 `pdftoppm` 返回无损 PNG `ImageContent`，供多模态模型检查公式、表格、插图与排版溢出。
 
 ## 环境要求
 
-- **Node.js** >= 20（自带 `npx`）
+- **Node.js** >= 22.13（自带 `npx`）
 - **TeX Live**（或同类 TeX 发行版），`PATH` 中需包含 `latexmk` 及所需引擎（`pdflatex`、`xelatex` 或 `lualatex`）
 - **Poppler 工具集**（需位于 `PATH` 中）：
   - `pdftoppm`（`latex_render_page_image` 必需）

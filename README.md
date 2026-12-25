@@ -6,7 +6,7 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13" />
   <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
   <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
   <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
@@ -52,13 +52,13 @@ flowchart LR
 - **Overleaf multi-file resolution**: Pass a subfile such as `sections/method.tex` and the server resolves the root `.tex` file via `% !TEX root`, `\documentclass[...]{subfiles}`, or parent-directory lookup up to 2 levels (stopping at `.git`).
 - **Engine selection**: Picks `xelatex`, `lualatex`, or `pdflatex` from explicit parameters, `% !TEX [TS-]program`, or source detection (`ctex`, `xeCJK`, `fontspec`, CJK characters, `luacode`, `\directlua`).
 - **Clean Git working tree**: Stores `work/`, immutable `artifacts/build-<buildId>.pdf` (retaining the latest 3 builds), and `renders/` under `${dataDir}/builds/<projectId>/`. Redirects `epstopdf-base` output into `work/` so `.pdf`, `.aux`, `.log`, and `*-eps-converted-to.pdf` never land in the project directory.
-- **Offline PDF.js viewer with SSE**: Bundles `pdfjs-dist` with a local Web Worker, CJK `cmaps/`, and `standard_fonts/`. Refreshes in-place on rebuild while preserving `(page, offsetRatio, scale)`, and keeps the last working PDF visible alongside a collapsible diagnostics drawer when a build fails.
-- **Debounced watching and 4-way build coalescing**: Uses `chokidar` v4 (`400ms` debounce, `2000ms` max wait) and `snapshotHash` checks to coalesce debounce timers, fresh cache hits, in-flight matching builds, and stale in-flight follow-ups.
+- **Offline PDF.js viewer with SSE**: Bundles `pdfjs-dist` with a local Web Worker, CJK `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/`. Refreshes in-place on rebuild while preserving `(page, offsetRatio, scale)`, and keeps the last working PDF visible alongside a collapsible diagnostics drawer when a build fails.
+- **Debounced watching and 4-way build coalescing**: Uses `chokidar` v6 (`400ms` debounce, `2000ms` max wait) and `snapshotHash` checks to coalesce debounce timers, fresh cache hits, in-flight matching builds, and stale in-flight follow-ups.
 - **On-demand PNG page inspection**: Exposes `latex_render_page_image` using `pdftoppm` to return lossless PNG `ImageContent` so multimodal models can check formulas, tables, figures, and page overflow.
 
 ## Prerequisites
 
-- **Node.js** >= 20 (`npx` ships with Node.js)
+- **Node.js** >= 22.13 (`npx` ships with Node.js)
 - **TeX Live** (or an equivalent TeX distribution) with `latexmk` and at least one engine (`pdflatex`, `xelatex`, `lualatex`) on `PATH`
 - **Poppler utilities** on `PATH`:
   - `pdftoppm` (required for `latex_render_page_image`)

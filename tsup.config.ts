@@ -32,7 +32,7 @@ function copyAssets(): void {
     cpSync(src, resolve(pdfjsDest, destRel), { force: true });
   }
 
-  for (const dirName of ['cmaps', 'standard_fonts'] as const) {
+  for (const dirName of ['cmaps', 'standard_fonts', 'wasm', 'iccs'] as const) {
     const src = resolve(pdfjsRoot, dirName);
     if (!existsSync(src)) {
       throw new Error(`Missing required pdfjs-dist directory: ${src}`);
@@ -45,7 +45,7 @@ export default defineConfig({
   entry: ['src/index.ts'],
   outDir: 'dist',
   format: ['esm'],
-  target: 'node20',
+  target: 'node22',
   platform: 'node',
   splitting: false,
   sourcemap: true,
