@@ -1,23 +1,59 @@
-# Latex Preview MCP
+<div align="center">
 
-[English](README.md) | 简体中文
+# LaTeX Preview MCP
 
-`latex_preview_mcp` 是面向本地克隆 Overleaf 项目的标准 MCP 服务，提供 LaTeX 编译、本地预览、文件监听与页面图像渲染功能。服务通过标准 `stdio` 接入 MCP 客户端，并在本地回环地址 `127.0.0.1` 启动离线 PDF.js 预览服务，借助 SSE 实时同步最新编译结果。
+**面向 MCP 编程客户端的本地 LaTeX 编译、离线 PDF.js 实时预览与按需页面图像核验服务，保持 Overleaf Git 工作区整洁。**
 
-所有编译中间文件与 PDF 产物都存放在隔离缓存目录中，不向项目源码目录写入任何文件，以保持 Git 工作区整洁。
+<p>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
+  <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
+</p>
 
-## 主要功能
+<p>
+  <a href="README.md">English</a> | <strong>简体中文</strong>
+</p>
+
+<p>
+  <a href="#主要特性">主要特性</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#客户端配置">客户端配置</a> ·
+  <a href="#使用示例">使用示例</a> ·
+  <a href="#mcp-接口参考">工具列表</a> ·
+  <a href="#配置项">配置项</a> ·
+  <a href="#常见问题">常见问题</a> ·
+  <a href="#安全">安全</a>
+</p>
+
+</div>
+
+---
+
+## 简介
+
+`latex_preview_mcp` 是基于标准 `stdio` 的 Model Context Protocol（MCP）服务，适用于本地 LaTeX 项目与克隆自 Overleaf 的 Git 仓库。服务在隔离缓存目录内通过 `latexmk` 执行编译，使用 `chokidar` 监听源码修改，在 `127.0.0.1` 提供带 Server-Sent Events（SSE）实时刷新的离线 PDF.js 预览器，并支持在需要核验版面时通过 `pdftoppm` 将指定页渲染为无损 PNG 返回给多模态模型。
+
+```mermaid
+flowchart LR
+    AI["AI 编程客户端<br/>（编辑 .tex / .bib）"] -->|"MCP stdio<br/>latex_preview / latex_render_page_image"| Server["latex_preview_mcp"]
+    Server -->|"latexmk + chokidar"| Cache["隔离缓存目录<br/>work/ · artifacts/ · renders/"]
+    Cache -->|"SSE + Range PDF"| Viewer["127.0.0.1 离线 PDF.js<br/>（浏览器 / IDE Simple Browser）"]
+    Cache -->|"pdftoppm PNG"| AI
+```
+
+## 主要特性
 
 - **Overleaf 多文件主文档识别**：传入 `sections/method.tex` 等子文件时，按 `% !TEX root`、`\documentclass[...]{subfiles}` 或向上最多 2 层父目录查找（遇 `.git` 停止）自动定位主文档。
-- **编译引擎自动选择**：按显式参数、`% !TEX [TS-]program` 注释与源码内容（`ctex`、`xeCJK`、`fontspec`、CJK 字符、`luacode`、`\directlua`）自动选择 `xelatex`、`lualatex` 或 `pdflatex`。
-- **隔离缓存目录**：编译中间文件 `work/`、不可变产物 `artifacts/build-<buildId>.pdf`（保留最近 3 份）与页面渲染缓存 `renders/` 均位于 `${dataDir}/builds/<projectId>/`。`epstopdf` 转换输出同步重定向至 `work/`，源码目录不产生 `.pdf`、`.aux`、`.log` 或 `*-eps-converted-to.pdf`。
-- **离线 PDF.js 预览器**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/` 与 `standard_fonts/`。收到 SSE 更新后后台刷新 PDF 并保持当前 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中展示结构化诊断。
-- **文件监听与编译合并**：使用 `chokidar` v4 监听白名单源码与资源文件，支持防抖（默认 `400ms`，最大等待 `2000ms`）与基于 `snapshotHash` 的缓存命中及在途编译去重。
-- **按需页面图像渲染**：通过 `latex_render_page_image` 调用 `pdftoppm` 生成无损 PNG 并返回标准 MCP `ImageContent`，供多模态模型检查复杂公式、表格、插图与排版溢出。
+- **编译引擎选择**：按显式参数、`% !TEX [TS-]program` 注释与源码特征（`ctex`、`xeCJK`、`fontspec`、CJK 字符、`luacode`、`\directlua`）选用 `xelatex`、`lualatex` 或 `pdflatex`。
+- **保持 Git 工作区整洁**：编译中间文件 `work/`、不可变产物 `artifacts/build-<buildId>.pdf`（保留最近 3 份）与页面渲染缓存 `renders/` 均存放于 `${dataDir}/builds/<projectId>/`。`epstopdf-base` 输出同步重定向至 `work/`，源码目录不产生 `.pdf`、`.aux`、`.log` 或 `*-eps-converted-to.pdf`。
+- **离线 PDF.js 实时预览**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/` 与 `standard_fonts/`。重编完成后通过 SSE 原地刷新并保持 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中显示结构化诊断。
+- **监听防抖与 4 路编译合并**：基于 `chokidar` v4（默认防抖 `400ms`、最大等待 `2000ms`）与 `snapshotHash` 校验，合并防抖定时器、缓存命中、在途一致编译与过期补编。
+- **按需 PNG 页面图像核验**：提供 `latex_render_page_image`，调用 `pdftoppm` 返回无损 PNG `ImageContent`，供多模态模型检查公式、表格、插图与排版溢出。
 
 ## 环境要求
 
-- **Node.js** >= 20
+- **Node.js** >= 20（自带 `npx`）
 - **TeX Live**（或同类 TeX 发行版），`PATH` 中需包含 `latexmk` 及所需引擎（`pdflatex`、`xelatex` 或 `lualatex`）
 - **Poppler 工具集**（需位于 `PATH` 中）：
   - `pdftoppm`（`latex_render_page_image` 必需）
@@ -25,17 +61,13 @@
 
 ## 快速开始
 
-通过 `npx` 直接运行 MCP 服务：
+使用 `npx` 直接运行服务：
 
 ```bash
 npx -y github:ttianeo/latex_preview_mcp
 ```
 
-## 客户端配置
-
-本服务遵循标准 `stdio` MCP 协议，兼容 Claude Code、Cursor、VS Code Copilot、Windsurf、Codex、Claude Desktop 与 OpenCode 等客户端。
-
-### 通用 `mcpServers` 配置
+在 MCP 客户端中加入通用 `mcpServers` 配置：
 
 ```json
 {
@@ -48,58 +80,314 @@ npx -y github:ttianeo/latex_preview_mcp
 }
 ```
 
-### 客户端模板与规则文件
+## 客户端配置
 
-仓库的 `templates/` 目录提供各客户端的配置与模型规则模板。
+本服务遵循标准 `stdio` MCP 协议，支持各类兼容 MCP 的客户端。
 
-- [templates/mcp-configs.json](templates/mcp-configs.json)：Claude Code、Cursor、VS Code Copilot、Windsurf、Codex、Claude Desktop 与 OpenCode 的接入配置示例。
-- [templates/AGENTS.md](templates/AGENTS.md)：通用 LaTeX 编辑与预览规则。
-- [templates/CLAUDE.md](templates/CLAUDE.md)：Claude Code 规则模板。
-- [templates/latex-preview.mdc](templates/latex-preview.mdc)：Cursor `.cursor/rules/` 规则模板。
-- [templates/copilot-instructions.md](templates/copilot-instructions.md)：VS Code Copilot 规则模板（`.github/copilot-instructions.md`）。
+<details>
+<summary><strong>Claude Code</strong></summary>
 
-## CLI 参数与环境变量
+通过命令行添加：
 
-| CLI 参数 | 环境变量 | 默认值 | 说明 |
+```bash
+claude mcp add latex-preview -- npx -y github:ttianeo/latex_preview_mcp
+```
+
+或在 `.mcp.json` / `~/.claude.json` 中配置：
+
+```json
+{
+  "mcpServers": {
+    "latex-preview": {
+      "command": "npx",
+      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Cursor</strong></summary>
+
+添加到 `.cursor/mcp.json` 或 `~/.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "latex-preview": {
+      "command": "npx",
+      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>VS Code / GitHub Copilot</strong></summary>
+
+添加到 `.vscode/mcp.json`：
+
+```json
+{
+  "servers": {
+    "latex-preview": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Windsurf</strong></summary>
+
+添加到 Windsurf MCP 配置文件（`mcp_config.json`）：
+
+```json
+{
+  "mcpServers": {
+    "latex-preview": {
+      "command": "npx",
+      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Claude Desktop</strong></summary>
+
+添加到 `claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "latex-preview": {
+      "command": "npx",
+      "args": ["-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Codex CLI</strong></summary>
+
+添加到 `~/.codex/config.toml`：
+
+```toml
+[mcp_servers.latex-preview]
+command = "npx"
+args = ["-y", "github:ttianeo/latex_preview_mcp"]
+```
+
+</details>
+
+<details>
+<summary><strong>OpenCode</strong></summary>
+
+添加到 `opencode.json`：
+
+```json
+{
+  "mcp": {
+    "latex-preview": {
+      "type": "local",
+      "command": ["npx", "-y", "github:ttianeo/latex_preview_mcp"]
+    }
+  }
+}
+```
+
+</details>
+
+### 客户端规则模板
+
+仓库的 `templates/` 目录提供各客户端的配置与模型规则模板，便于模型在修改 `.tex` 文件后自动调用 `latex_preview` 而非命令行 TeX 工具。
+
+| 文件 | 用途 |
+| :--- | :--- |
+| [templates/AGENTS.md](templates/AGENTS.md) | 通用 LaTeX 编辑与预览规则 |
+| [templates/CLAUDE.md](templates/CLAUDE.md) | Claude Code 项目规则模板 |
+| [templates/latex-preview.mdc](templates/latex-preview.mdc) | Cursor `.cursor/rules/` 规则模板（匹配 `*.tex`、`*.bib`、`*.cls`、`*.sty`） |
+| [templates/copilot-instructions.md](templates/copilot-instructions.md) | VS Code Copilot 规则模板（`.github/copilot-instructions.md`） |
+| [templates/mcp-configs.json](templates/mcp-configs.json) | 各客户端 JSON/TOML 接入配置参考 |
+
+## 使用示例
+
+接入完成后，可以直接向 AI 客户端发出指令。
+
+- **编辑并预览本地 Overleaf 论文**：*"更新 `sections/experiments.tex` 中的实验设置表格，用 `latex_preview` 编译并返回预览地址。"*
+- **根据诊断修复编译报错**：*"新增参考文献后编译报错了，请查看诊断信息、修复 LaTeX 错误并重新编译确认通过。"*
+- **视觉检查复杂公式与表格排版**：*"调用 `latex_render_page_image` 渲染第 3 页和第 4 页，检查 Table 2 与多行公式是否超出栏宽。"*
+- **在 IDE 内嵌预览**：将返回的 `http://127.0.0.1:<port>/p/<projectId>` 粘贴到 VS Code Simple Browser 或浏览器中打开。后续保存修改会自动重编并原地刷新，保持当前阅读位置。
+
+## MCP 接口参考
+
+### 工具列表
+
+| 工具名 | 功能说明 |
+| :--- | :--- |
+| `latex_preview` | 编译 LaTeX 项目（或复用缓存与在途编译），开启监听，返回 `previewUrl`、`structuredContent` 与 UTF-8 诊断。 |
+| `latex_render_page_image` | 通过 `pdftoppm` 渲染 1 至 4 页为无损 PNG `ImageContent`，供视觉核验版面。 |
+| `latex_get_diagnostics` | 不触发编译，读取最新结构化错误、警告、提示及可选日志尾部。 |
+| `latex_watch_control` | 列出活跃项目，或执行监听的启动、暂停、停止与防抖节流参数调整。 |
+| `latex_clean` | 清理隔离目录 `work/` 中的辅助文件，递增 `cleanGeneration`，并可选择立即重编。 |
+
+<details>
+<summary><strong>工具参数与默认值详情</strong></summary>
+
+#### `latex_preview`
+
+| 参数 | 类型 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `--port <number>` | `LATEX_PREVIEW_PORT` | `0` | 本地回环 `127.0.0.1` 监听端口。`0` 表示由系统分配临时端口，指定端口冲突时默认回退到 `0`。 |
-| `--strict-port` | `LATEX_PREVIEW_STRICT_PORT` | `false` | 指定端口被占用时直接报错退出，不自动回退到端口 `0`。 |
-| `--data-dir <path>` | `LATEX_PREVIEW_DATA_DIR` | 系统缓存目录 | 隔离构建缓存 `${dataDir}/builds/<projectId>/` 与调试日志的根目录。 |
-| `--open-browser=<mode>` | `LATEX_PREVIEW_OPEN_BROWSER` | `never` | 浏览器自动打开策略，可选 `never`、`auto`（无活跃预览连接且超过 10s 冷却时间时打开）或 `always`。 |
-| `--shell-escape-mode=<mode>` | `LATEX_PREVIEW_SHELL_ESCAPE_MODE` | `restricted` | TeX 外部命令策略，可选 `restricted`（`-shell-restricted`）、`none`（`-no-shell-escape`）或 `full`（`-shell-escape`）。 |
-| `--allow-latexmkrc` | `LATEX_PREVIEW_ALLOW_LATEXMKRC` | `false` | 显式允许项目根目录的 `latexmkrc` 或 `.latexmkrc`，默认传递 `-norc` 禁止执行。 |
-| `--debounce-ms <ms>` | `LATEX_PREVIEW_DEBOUNCE_MS` | `400` | 文件监听触发重编前的防抖时间。 |
-| `--max-wait-ms <ms>` | `LATEX_PREVIEW_MAX_WAIT_MS` | `2000` | 连续编辑期间触发重编的最大等待时间。 |
-| `--compile-timeout-ms <ms>` | `LATEX_PREVIEW_COMPILE_TIMEOUT_MS` | `60000` | 单次编译超时上限，单位为毫秒。 |
-| `--debug` | `LATEX_PREVIEW_DEBUG` | `false` | 开启详细日志输出至 `stderr` 与 `${dataDir}/logs/`。 |
+| `filePath` | `string` | 当前活跃项目 / 自动发现 | 主文档或子 `.tex` 路径（自动解析 `% !TEX root`、`subfiles` 或上级 `main.tex`）。 |
+| `projectId` | `string` | - | 此前 `latex_preview` 返回的已注册 `projectId`。 |
+| `engine` | `'auto' \| 'xelatex' \| 'pdflatex' \| 'lualatex'` | `'auto'` | 编译引擎覆盖；`'auto'` 根据魔法注释与源码包自动识别。 |
+| `watch` | `boolean` | `true` | 开启防抖节流文件监听，在修改源码后自动重编。 |
+| `forceRecompile` | `boolean` | `false` | 跳过 `snapshotHash` 缓存命中检查，强制重新编译。 |
+| `openBrowser` | `'never' \| 'auto' \| 'always'` | 服务端 `--open-browser`（`'never'`） | 覆盖本次调用的浏览器打开策略。 |
+| `jumpToPage` | `integer >= 1` | - | 通过 SSE 让已连接预览页跳转到指定 1-indexed 页码。 |
 
-## MCP 接口说明
+#### `latex_render_page_image`
 
-### 工具（Tools）
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `projectId` | `string` | 当前活跃项目 | 目标已注册 `projectId`。 |
+| `filePath` | `string` | - | 未传 `projectId` 时指定的 `.tex` 文件路径。 |
+| `pages` | `integer[]`（1..4 项，>= 1） | `[1]` | 待渲染的 1-indexed 页码数组（自动去重排序）。 |
+| `dpi` | `integer`（72..300） | `150` | 渲染分辨率 DPI。 |
+| `scaleTo` | `integer`（400..2400） | - | 可选长边最大像素尺寸。 |
+| `compileIfMissing` | `boolean` | `false` | 缺少 PDF 产物时是否自动编译。 |
 
-- **`latex_preview`**：执行编译或复用缓存与在途编译，开启文件监听，返回文本摘要、`structuredContent`、`previewUrl` 以及按 UTF-8 解析 `work/preview.log` 得到的诊断信息。
-- **`latex_render_page_image`**：调用 `pdftoppm` 将指定页渲染为无损 PNG，返回 1 个 `TextContent` 及每页 1 个 `image/png` 格式的 `ImageContent`。支持 1-indexed 的 `pages`（默认 `[1]`，单次最多 4 页）、分辨率 `dpi` 范围 `72..300`（默认 `150`）、可选像素长边上限 `scaleTo` 范围 `400..2400`，以及默认 `false` 的 `compileIfMissing`。单页超过 `2 MiB` 时自动以 `min(dpi, 120)` 和 `-scale-to 1600` 重新渲染一次。若仍大于 `3 MiB` 或单次总负载超过 `6 MiB`，则跳过超限页并给出提示。
-- **`latex_get_diagnostics`**：不触发编译，直接读取最新结构化诊断与日志尾部。
-- **`latex_watch_control`**：控制文件监听状态（`status`、`start`、`pause`、`stop`、`list`），并支持动态调整防抖与节流参数。
-- **`latex_clean`**：清理隔离目录 `work/` 下的辅助文件并递增 `cleanGeneration`。
+单页体积超过 `2 MiB` 时自动以 `min(dpi, 120)` 与 `-scale-to 1600` 降采样重渲一次。仍大于 `3 MiB` 或单次总负载超过 `6 MiB` 时跳过超限页并给出提示。
+
+#### `latex_get_diagnostics`
+
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `projectId` | `string` | 当前活跃项目 | 目标已注册 `projectId`。 |
+| `filePath` | `string` | - | 未传 `projectId` 时指定的 `.tex` 文件路径。 |
+| `includeWarnings` | `boolean` | `true` | 是否在错误之外包含 LaTeX 与宏包警告。 |
+| `includeRawLogLines` | `integer`（0..200） | `0` | 附加原始 UTF-8 编译日志末尾最多 N 行。 |
+
+#### `latex_watch_control`
+
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `action` | `'status' \| 'start' \| 'pause' \| 'stop' \| 'list'` | 必填 | 监听控制操作。 |
+| `projectId` | `string` | 当前活跃项目 | 目标已注册 `projectId`。 |
+| `filePath` | `string` | - | 未传 `projectId` 时指定的 `.tex` 文件路径。 |
+| `debounceMs` | `integer`（50..10000） | 服务端默认值（`400`） | 静默防抖窗口（毫秒）。 |
+| `maxWaitMs` | `integer`（100..30000） | 服务端默认值（`2000`） | 连续编辑时的最大等待节流上限（毫秒）。 |
+
+#### `latex_clean`
+
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `projectId` | `string` | 当前活跃项目 | 目标已注册 `projectId`。 |
+| `filePath` | `string` | - | 未传 `projectId` 时指定的 `.tex` 文件路径。 |
+| `recompile` | `boolean` | `false` | 清理完成后是否立即执行一次全新编译。 |
+
+</details>
 
 ### 资源（Resources）
 
-- `latex://projects`：列出已注册项目及其当前构建状态。
-- `latex://projects/{projectId}/log`：读取指定项目的 UTF-8 编译日志。
+| 资源 URI | MIME 类型 | 说明 |
+| :--- | :--- | :--- |
+| `latex://projects` | `application/json` | 已注册项目清单、构建状态、预览地址与已连接预览端数量。 |
+| `latex://projects/{projectId}/log` | `text/plain` | 指定项目的最新 UTF-8 编译日志。 |
 
 ### 提示词（Prompts）
 
-- `latex-edit-and-preview`：引导完成 LaTeX 文档修改、编译与预览。
-- `latex-fix-build-errors`：引导定位并修复 LaTeX 编译错误。
+| 提示词名称 | 参数 | 说明 |
+| :--- | :--- | :--- |
+| `latex-edit-and-preview` | `filePath?` | 标准的 LaTeX 修改、调用 `latex_preview` 编译、修复报错与按需图像核验流程。 |
+| `latex-fix-build-errors` | `projectId?`, `filePath?` | 读取诊断与日志、按需清理损坏辅助文件并验证重新编译通过的排错流程。 |
+
+## 配置项
+
+CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=value` 写法。
+
+| CLI 参数 | 环境变量 | 默认值 | 取值范围 | 说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| `--port <number>` | `LATEX_PREVIEW_PORT` | `0` | `0..65535` | 本地回环 `127.0.0.1` 监听端口。`0` 表示分配临时端口；端口冲突时默认回退到 `0`。 |
+| `--strict-port` | `LATEX_PREVIEW_STRICT_PORT` | `false` | 布尔值 | `--port` 被占用时直接报错退出，不回退到端口 `0`。 |
+| `--data-dir <path>` | `LATEX_PREVIEW_DATA_DIR` | 系统缓存目录 | 路径 | 隔离构建缓存 `${dataDir}/builds/<projectId>/` 与调试日志的根目录。 |
+| `--open-browser=<mode>` | `LATEX_PREVIEW_OPEN_BROWSER` | `never` | `never \| auto \| always` | 浏览器打开策略。`auto` 仅在 `activeViewerCount === 0` 且超出 10s 冷却时间时打开。 |
+| `--shell-escape-mode=<mode>` | `LATEX_PREVIEW_SHELL_ESCAPE_MODE` | `restricted` | `restricted \| none \| full` | 分别对应 `-shell-restricted`、`-no-shell-escape` 与 `-shell-escape`。 |
+| `--allow-latexmkrc` | `LATEX_PREVIEW_ALLOW_LATEXMKRC` | `false` | 布尔值 | 允许执行项目内的 `latexmkrc` / `.latexmkrc`，默认传入 `-norc` 禁用。 |
+| `--debounce-ms <ms>` | `LATEX_PREVIEW_DEBOUNCE_MS` | `400` | `50..10000` | 监听触发重编前的防抖窗口（毫秒）。 |
+| `--max-wait-ms <ms>` | `LATEX_PREVIEW_MAX_WAIT_MS` | `2000` | `100..30000` | 连续编辑期间强制触发重编的最大等待时间（毫秒）。 |
+| `--compile-timeout-ms <ms>` | `LATEX_PREVIEW_COMPILE_TIMEOUT_MS` | `60000` | `5000..300000` | 单次编译超时上限（毫秒）。 |
+| `--debug` | `LATEX_PREVIEW_DEBUG` | `false` | 布尔值 | 输出详细日志至 `stderr` 与 `${dataDir}/logs/server.log`。 |
+
+在 `mcpServers` 中传递 CLI 参数示例：
+
+```json
+{
+  "mcpServers": {
+    "latex-preview": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:ttianeo/latex_preview_mcp",
+        "--port=3123",
+        "--open-browser=auto"
+      ]
+    }
+  }
+}
+```
+
+## 常见问题
+
+<details>
+<summary><strong>编译后的 PDF 存放在哪里？为什么项目目录里看不到产物？</strong></summary>
+
+所有编译中间文件与 PDF 均保存在隔离目录 `${dataDir}/builds/<projectId>/{work,artifacts,renders}/`，以保证克隆的 Overleaf Git 仓库 `git status` 干净。如需导出 PDF，可点击预览页工具栏中的 **Download PDF** 按钮，或直接访问 `latex_preview` 返回的 `pdfUrl`。
+
+</details>
+
+<details>
+<summary><strong>项目包含 <code>.eps</code> 插图、<code>minted</code> 代码块或自定义 <code>.latexmkrc</code> 怎么办？</strong></summary>
+
+默认 `--shell-escape-mode=restricted` 会向 `latexmk` 传递 `-shell-restricted` 与 `-norc`。在 TeX Live 环境下，受限白名单允许运行 `repstopdf`、`latexminted`、`bibtex` 与 `makeindex`，无需完全开启 shell escape 即可编译 `.eps` 与 `minted` v3，且 `epstopdf-base` 输出已重定向至 `work/`。若可信项目需要加载自带 `.latexmkrc`，可显式传入 `--allow-latexmkrc`；若宏包需要不受限的外部命令，可传入 `--shell-escape-mode=full`。
+
+</details>
+
+<details>
+<summary><strong>调用 <code>latex_render_page_image</code> 提示缺少 <code>pdftoppm</code>？</strong></summary>
+
+请安装 Poppler 或确认 TeX Live 自带的 Poppler 可执行文件已加入 `PATH`。缺少 `pdftoppm` 不影响编译与 PDF.js 预览功能；`pdfinfo` 同样为可选项，缺失时仅返回 `pageCount: null`。
+
+</details>
+
+<details>
+<summary><strong>如何在 VS Code 或 Cursor 中内嵌打开实时预览？</strong></summary>
+
+默认 `--open-browser=never` 仅返回 `http://127.0.0.1:<port>/p/<projectId>` 而不弹出外部浏览器。按下 `Ctrl+Shift+P` 执行 `Simple Browser: Show` 并粘贴该地址即可内嵌查看。本地服务省略了禁止内嵌的响应头（`X-Frame-Options: DENY` 与 `frame-ancestors 'none'`），支持 IDE Webview 直接嵌入。
+
+</details>
 
 ## 安全
 
-- **受限编译模式**：默认向 `latexmk` 传递 `-shell-restricted` 与 `-norc`，并在子进程环境设置 `shell_escape=p`、`openout_any=p` 与 `TEXMFOUTPUT=<workDir>`。该配置允许 TeX Live 白名单中的 `repstopdf`、`latexminted`、`bibtex` 与 `makeindex`，同时阻止任意 `\write18` 命令与项目内的 `.latexmkrc` 执行。`.tex` 文件中的 Magic Comment 无法提升执行权限。
-- **源码目录保持整洁**：所有中间文件与 `epstopdf` 转换产物均输出至 `${dataDir}/builds/<projectId>/work/`。PDF 产物原子复制为不可变文件 `artifacts/build-<buildId>.pdf`，避免 Windows 下预览器占用文件导致重编失败。
-- **本地回环服务校验**：HTTP 服务仅监听 `127.0.0.1`，校验 `Host` 请求头以防御 DNS Rebinding，路由仅暴露不透明的 `projectId`。变更类 `POST` 接口要求同源 `Origin` 或 `X-Requested-With: latex-preview` 请求头。响应头不设置拦截内嵌的帧策略，支持 VS Code Simple Browser、Cursor 与 Windsurf 等 IDE 内置预览直接嵌入。
-- **`stdio` 通道隔离**：入口先于 ESM 模块加载重定向所有 `console.*` 至 `stderr`，保证 `process.stdout` 仅输出 JSON-RPC 报文。
+- **受限编译执行**：默认向 `latexmk` 传递 `-shell-restricted` 与 `-norc`，并在子进程环境设置 `shell_escape=p`、`openout_any=p` 与 `TEXMFOUTPUT=<workDir>`。TeX Live 内置安全命令（`repstopdf`、`latexminted`、`bibtex`、`makeindex`）可正常运行，同时阻止任意 `\write18` 命令与不可信 `.latexmkrc` 脚本。`.tex` 文件中的 Magic Comment 无法提升执行权限。
+- **隔离缓存与防文件锁冲突**：辅助文件与 `epstopdf-base` 转换结果统一输出至 `${dataDir}/builds/<projectId>/work/`。编译后的 PDF 原子复制为不可变文件 `artifacts/build-<buildId>.pdf`，避免 Windows 下预览占用导致重编失败。
+- **本地回环服务校验**：HTTP 服务严格绑定 `127.0.0.1`，校验 `Host` 请求头以防御 DNS Rebinding，路由仅暴露不透明的 `projectId`，变更类 `POST` 接口要求同源 `Origin` 或 `X-Requested-With: latex-preview` 请求头。
+- **纯净 `stdio` 通道**：入口早于 ESM 模块加载重定向所有 `console.*` 至 `stderr`，确保 `process.stdout` 仅传输 JSON-RPC 报文。
 
 ## 许可证
 
-本项目采用 **MIT + NO CLAUDE License（`MITNC-1.0`）** 许可，详见 [LICENSE](LICENSE) 及上游仓库 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
+本项目采用 **MIT + NO CLAUDE License（`MITNC-1.0`）** 许可，详见 [LICENSE](LICENSE) 与上游仓库 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
