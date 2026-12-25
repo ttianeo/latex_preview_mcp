@@ -93,7 +93,7 @@ Drop-in client configs and model rule files live in `templates/`.
 - `latex-edit-and-preview`: Guides editing, compiling, and previewing a LaTeX project.
 - `latex-fix-build-errors`: Guides diagnosing and fixing LaTeX compilation errors.
 
-## Security and Cache Isolation
+## Security
 
 - **Restricted TeX execution**: By default, `latexmk` runs with `-shell-restricted`, `-norc`, `shell_escape=p`, `openout_any=p`, and `TEXMFOUTPUT=<workDir>`. This permits TeX Live's built-in safe commands (`repstopdf`, `latexminted`, `bibtex`, `makeindex`) while blocking arbitrary `\write18` commands and untrusted `.latexmkrc` scripts. `.tex` Magic Comments can never elevate the shell-escape mode.
 - **No source-tree pollution**: Intermediate outputs and `epstopdf` conversions are redirected to `${dataDir}/builds/<projectId>/work/`. Compiled PDFs are copied atomically to `artifacts/build-<buildId>.pdf`, avoiding Windows preview file locks.

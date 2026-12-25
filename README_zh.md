@@ -93,7 +93,7 @@ npx -y github:ttianeo/latex_preview_mcp
 - `latex-edit-and-preview`：引导完成 LaTeX 文档修改、编译与预览。
 - `latex-fix-build-errors`：引导定位并修复 LaTeX 编译错误。
 
-## 安全边界与缓存隔离
+## 安全
 
 - **受限编译模式**：默认向 `latexmk` 传递 `-shell-restricted` 与 `-norc`，并在子进程环境设置 `shell_escape=p`、`openout_any=p` 与 `TEXMFOUTPUT=<workDir>`。该配置允许 TeX Live 白名单中的 `repstopdf`、`latexminted`、`bibtex` 与 `makeindex`，同时阻止任意 `\write18` 命令与项目内的 `.latexmkrc` 执行。`.tex` 文件中的 Magic Comment 无法提升执行权限。
 - **源码目录保持整洁**：所有中间文件与 `epstopdf` 转换产物均输出至 `${dataDir}/builds/<projectId>/work/`。PDF 产物原子复制为不可变文件 `artifacts/build-<buildId>.pdf`，避免 Windows 下预览器占用文件导致重编失败。
