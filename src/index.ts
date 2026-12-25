@@ -1,16 +1,27 @@
 import './bootstrap-stdio.js';
 
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import packageJson from '../package.json' with { type: 'json' };
 import { BuildManager } from './build/build-manager.js';
 import { PageRenderer } from './compiler/page-renderer.js';
 import { probeToolchain } from './compiler/toolchain.js';
-import { loadConfig } from './config.js';
+import { detectCliMetaAction, formatCliHelp, loadConfig } from './config.js';
 import { createLatexMcpServer } from './mcp/server.js';
 import { PreviewHttpServer } from './server/http-server.js';
 import { createLogger } from './utils/logger.js';
 import { killAllActiveProcesses } from './utils/process.js';
 
 async function main(): Promise<void> {
+  const metaAction = detectCliMetaAction();
+  if (metaAction === 'version') {
+    process.stdout.write(`${packageJson.version}\n`);
+    return;
+  }
+  if (metaAction === 'help') {
+    process.stdout.write(formatCliHelp(packageJson.version));
+    return;
+  }
+
   const config = loadConfig();
   const logger = createLogger({
     debug: config.debug,

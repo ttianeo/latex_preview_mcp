@@ -4,6 +4,73 @@ import { getDefaultDataDir } from './utils/paths.js';
 
 const OPEN_BROWSER_MODES: ReadonlySet<string> = new Set(['never', 'auto', 'always']);
 const SHELL_ESCAPE_MODES: ReadonlySet<string> = new Set(['restricted', 'none', 'full']);
+const VALUE_FLAGS: ReadonlySet<string> = new Set([
+  '--data-dir',
+  '--port',
+  '--open-browser',
+  '--shell-escape-mode',
+  '--debounce-ms',
+  '--max-wait-ms',
+  '--compile-timeout-ms',
+]);
+
+export type CliMetaAction = 'help' | 'version';
+
+export function detectCliMetaAction(
+  argv: readonly string[] = process.argv.slice(2),
+): CliMetaAction | null {
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (!token) {
+      continue;
+    }
+    if (token === '--') {
+      break;
+    }
+    if (token === '--help' || token === '-h') {
+      return 'help';
+    }
+    if (token === '--version' || token === '-v') {
+      return 'version';
+    }
+    if (VALUE_FLAGS.has(token)) {
+      i += 1;
+    }
+  }
+  return null;
+}
+
+export function formatCliHelp(version: string): string {
+  return [
+    `latex-preview-mcp v${version}`,
+    '',
+    'Local LaTeX compilation, offline PDF.js loopback preview, and on-demand page image checks over MCP stdio.',
+    '',
+    'Usage:',
+    '  latex-preview-mcp [options]',
+    '',
+    'Options:',
+    '  --port <number>                 Loopback HTTP port on 127.0.0.1 (0..65535, default: 0)',
+    '  --strict-port                   Fail instead of falling back to port 0 when --port is occupied',
+    '  --data-dir <path>               Root directory for isolated build caches and debug logs',
+    '  --open-browser=<mode>           Browser launch policy: never | auto | always (default: never)',
+    '  --shell-escape-mode=<mode>      TeX shell escape: restricted | none | full (default: restricted)',
+    '  --allow-latexmkrc               Allow project latexmkrc / .latexmkrc files (disabled by default)',
+    '  --debounce-ms <ms>              Watcher debounce window in ms (50..10000, default: 400)',
+    '  --max-wait-ms <ms>              Watcher max throttle wait in ms (100..30000, default: 2000)',
+    '  --compile-timeout-ms <ms>       Per-build compile timeout in ms (5000..300000, default: 60000)',
+    '  --debug                         Enable verbose logging to stderr and <data-dir>/logs/server.log',
+    '  -v, --version                   Print version and exit',
+    '  -h, --help                      Print this help message and exit',
+    '',
+    'Environment variables (overridden by CLI flags):',
+    '  LATEX_PREVIEW_PORT, LATEX_PREVIEW_STRICT_PORT, LATEX_PREVIEW_DATA_DIR,',
+    '  LATEX_PREVIEW_OPEN_BROWSER, LATEX_PREVIEW_SHELL_ESCAPE_MODE,',
+    '  LATEX_PREVIEW_ALLOW_LATEXMKRC, LATEX_PREVIEW_DEBOUNCE_MS,',
+    '  LATEX_PREVIEW_MAX_WAIT_MS, LATEX_PREVIEW_COMPILE_TIMEOUT_MS, LATEX_PREVIEW_DEBUG',
+    '',
+  ].join('\n');
+}
 
 function parseBooleanEnv(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value === '') {
