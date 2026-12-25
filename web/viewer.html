@@ -4,149 +4,519 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LaTeX Preview</title>
+  <script>
+    (() => {
+      try {
+        const stored =
+          localStorage.getItem('latex-preview-theme') || localStorage.getItem('themeMode');
+        const prefersDark =
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        const isDark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/viewer/viewer.css" />
+  <script src="/assets/basecoat/basecoat.min.js" defer></script>
+  <script src="/assets/basecoat/dropdown-menu.min.js" defer></script>
+  <script src="/assets/basecoat/select.min.js" defer></script>
+  <script src="/assets/basecoat/tabs.min.js" defer></script>
+  <script src="/assets/basecoat/toast.min.js" defer></script>
 </head>
 <body class="viewer-body">
-  <header class="toolbar" role="toolbar" aria-label="PDF Preview Controls">
-    <div class="toolbar-group toolbar-left">
-      <a href="/?hub=1" class="btn btn-icon" id="hubLink" title="All Projects" aria-label="All Projects">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5L12 3l9 7.5"></path>
-          <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+  <header class="viewer-toolbar" role="toolbar" aria-label="PDF Preview Controls">
+    <!-- Left Zone: Hub link & Project switcher -->
+    <div class="toolbar-zone toolbar-left">
+      <a
+        href="/?hub=1"
+        class="btn"
+        data-variant="ghost"
+        data-size="icon-sm"
+        id="hubLink"
+        aria-label="All Projects"
+        data-tooltip="All projects"
+        data-side="bottom"
+        data-align="start"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="7" height="7" x="3" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="14" rx="1" />
+          <rect width="7" height="7" x="3" y="14" rx="1" />
         </svg>
       </a>
-      <select id="projectSelect" class="select project-select" aria-label="Switch Project"></select>
+
+      <div id="projectSelect" class="select project-select" data-placeholder="Loading project…">
+        <button
+          type="button"
+          id="projectSelect-trigger"
+          data-size="sm"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="projectSelect-listbox"
+          aria-label="Switch Project"
+        >
+          <span id="projectSelect-label">Loading…</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <div id="projectSelect-popover" data-popover data-side="bottom" data-align="start" aria-hidden="true">
+          <div
+            role="listbox"
+            id="projectSelect-listbox"
+            aria-orientation="vertical"
+            aria-labelledby="projectSelect-trigger"
+            data-empty="No active projects"
+          ></div>
+        </div>
+        <input type="hidden" id="projectSelect-input" name="projectId" value="" />
+      </div>
     </div>
 
-    <div class="toolbar-group toolbar-center">
-      <button type="button" class="btn btn-icon" id="prevPageBtn" title="Previous Page (Left)">&lsaquo;</button>
-      <label class="page-jump" aria-label="Page Number">
-        <input type="number" id="pageInput" min="1" value="1" />
-        <span class="page-sep">/</span>
-        <span id="pageCount">-</span>
-      </label>
-      <button type="button" class="btn btn-icon" id="nextPageBtn" title="Next Page (Right)">&rsaquo;</button>
+    <!-- Center Zone: Page navigation & Zoom controls -->
+    <div class="toolbar-zone toolbar-center">
+      <div class="button-group" role="group" aria-label="Page navigation">
+        <button
+          type="button"
+          class="btn"
+          data-variant="outline"
+          data-size="icon-sm"
+          id="prevPageBtn"
+          aria-label="Previous Page"
+          data-tooltip="Previous page (←)"
+          data-side="bottom"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
 
-      <span class="divider"></span>
+        <label class="page-jump-group" aria-label="Current Page">
+          <input
+            type="number"
+            id="pageInput"
+            class="page-jump-input"
+            min="1"
+            value="1"
+            aria-label="Page Number"
+          />
+          <span class="page-jump-sep" aria-hidden="true">/</span>
+          <span id="pageCount" class="page-jump-total">-</span>
+        </label>
 
-      <button type="button" class="btn btn-icon" id="zoomOutBtn" title="Zoom Out">&minus;</button>
-      <select id="zoomSelect" class="select zoom-select" aria-label="Zoom Level">
-        <option value="fit-width" selected>Fit Width</option>
-        <option value="fit-page">Fit Page</option>
-        <option value="0.5">50%</option>
-        <option value="0.75">75%</option>
-        <option value="1">100%</option>
-        <option value="1.25">125%</option>
-        <option value="1.5">150%</option>
-        <option value="2">200%</option>
-      </select>
-      <button type="button" class="btn btn-icon" id="zoomInBtn" title="Zoom In">+</button>
-    </div>
+        <button
+          type="button"
+          class="btn"
+          data-variant="outline"
+          data-size="icon-sm"
+          id="nextPageBtn"
+          aria-label="Next Page"
+          data-tooltip="Next page (→)"
+          data-side="bottom"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
 
-    <div class="toolbar-group toolbar-right">
-      <button type="button" class="status-chip status-idle" id="statusBadge" title="Toggle Diagnostics Drawer">
-        <span class="spinner hidden" id="statusSpinner" aria-hidden="true"></span>
-        <span id="statusText">Connecting</span>
-        <span class="status-count count-err hidden" id="statusErrCount"></span>
-        <span class="status-count count-warn hidden" id="statusWarnCount"></span>
-      </button>
+      <hr role="separator" aria-orientation="vertical" class="toolbar-sep" />
 
-      <div class="split-btn-wrap" id="splitActionsWrap">
-        <div class="split-btn" role="group" aria-label="Compile and Preview Actions">
-          <button type="button" class="split-btn-main" id="recompileBtn" title="Force Recompile (R)">Recompile</button>
+      <div class="button-group" role="group" aria-label="Zoom controls">
+        <button
+          type="button"
+          class="btn"
+          data-variant="outline"
+          data-size="icon-sm"
+          id="zoomOutBtn"
+          aria-label="Zoom Out"
+          data-tooltip="Zoom out (-)"
+          data-side="bottom"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+
+        <div id="zoomSelect" class="select zoom-select">
           <button
             type="button"
-            class="split-btn-toggle"
+            id="zoomSelect-trigger"
+            data-size="sm"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="zoomSelect-listbox"
+            aria-label="Zoom Level"
+          >
+            <span>Fit Width</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div id="zoomSelect-popover" data-popover data-side="bottom" data-align="center" aria-hidden="true">
+            <div role="listbox" id="zoomSelect-listbox" aria-orientation="vertical" aria-labelledby="zoomSelect-trigger">
+              <div role="option" data-value="fit-width" aria-selected="true">Fit Width</div>
+              <div role="option" data-value="fit-page">Fit Page</div>
+              <hr role="separator" />
+              <div role="option" data-value="0.5">50%</div>
+              <div role="option" data-value="0.75">75%</div>
+              <div role="option" data-value="1">100%</div>
+              <div role="option" data-value="1.25">125%</div>
+              <div role="option" data-value="1.5">150%</div>
+              <div role="option" data-value="2">200%</div>
+            </div>
+          </div>
+          <input type="hidden" id="zoomSelect-input" name="zoom" value="fit-width" />
+        </div>
+
+        <button
+          type="button"
+          class="btn"
+          data-variant="outline"
+          data-size="icon-sm"
+          id="zoomInBtn"
+          aria-label="Zoom In"
+          data-tooltip="Zoom in (+)"
+          data-side="bottom"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="M12 5v14" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Zone: Status chip & Split Compile Button + Basecoat Dropdown Menu -->
+    <div class="toolbar-zone toolbar-right">
+      <button
+        type="button"
+        class="btn status-chip"
+        data-variant="ghost"
+        data-size="sm"
+        id="statusBadge"
+        aria-label="Toggle Diagnostics Drawer"
+        data-tooltip="Toggle diagnostics (D)"
+        data-side="bottom"
+        data-align="end"
+      >
+        <svg id="statusSpinner" class="size-3.5 animate-spin hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+        </svg>
+        <svg id="statusCheck" class="size-3.5 hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        <span id="statusText">Connecting</span>
+        <span class="badge badge-status-err hidden" id="statusErrCount"></span>
+        <span class="badge badge-status-warn hidden" id="statusWarnCount"></span>
+      </button>
+
+      <div class="button-group" id="splitActionsGroup" role="group" aria-label="Compile and Preview Actions">
+        <button
+          type="button"
+          class="btn btn-compile"
+          data-size="sm"
+          id="recompileBtn"
+          data-tooltip="Force recompile (R)"
+          data-side="bottom"
+          data-align="end"
+        >
+          <svg id="recompileIcon" class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span class="compile-label">Recompile</span>
+        </button>
+
+        <div class="dropdown-menu" id="actionsDropdown">
+          <button
+            type="button"
+            class="btn btn-compile btn-compile-toggle"
+            data-size="icon-sm"
             id="actionsMenuBtn"
-            title="More Actions"
-            aria-label="More Actions"
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="actionsMenu"
+            aria-label="More Actions"
           >
-            <svg class="split-btn-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"></polyline>
+            <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-        </div>
 
-        <div class="actions-menu hidden" id="actionsMenu" role="menu" aria-labelledby="actionsMenuBtn">
-          <button type="button" class="menu-item" id="watchBtn" role="menuitemcheckbox" aria-checked="true" title="Toggle Auto-Recompile Watcher">
-            <span class="menu-item-left">
-              <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                <polyline points="21 3 21 9 15 9"></polyline>
-              </svg>
-              <span>Auto-compile</span>
-            </span>
-            <span class="menu-switch is-on" id="watchSwitch" aria-hidden="true"></span>
-          </button>
+          <div id="actionsPopover" class="actions-popover" data-popover data-side="bottom" data-align="end" aria-hidden="true">
+            <div role="menu" id="actionsMenu" aria-labelledby="actionsMenuBtn">
+              <div role="group" aria-labelledby="menu-group-build">
+                <div data-group-label id="menu-group-build">Build &amp; Preview</div>
 
-          <a class="menu-item disabled" id="downloadBtn" href="#" role="menuitem" aria-disabled="true" title="Download Compiled PDF">
-            <span class="menu-item-left">
-              <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>Download PDF</span>
-            </span>
-          </a>
+                <div
+                  role="menuitemcheckbox"
+                  id="watchBtn"
+                  aria-checked="true"
+                  tabindex="-1"
+                >
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                    <path d="M21 3v5h-5" />
+                  </svg>
+                  <span>Auto-compile</span>
+                  <span data-indicator aria-hidden="true">
+                    <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </span>
+                </div>
 
-          <button type="button" class="menu-item" id="diagMenuBtn" role="menuitem" title="Toggle Diagnostics Drawer">
-            <span class="menu-item-left">
-              <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="8" y1="13" x2="16" y2="13"></line>
-                <line x1="8" y1="17" x2="13" y2="17"></line>
-              </svg>
-              <span>Diagnostics</span>
-            </span>
-            <span class="menu-badge hidden" id="diagMenuBadge"></span>
-          </button>
+                <a
+                  role="menuitem"
+                  id="downloadBtn"
+                  href="#"
+                  aria-disabled="true"
+                  tabindex="-1"
+                >
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  <span>Download PDF</span>
+                </a>
 
-          <div class="menu-divider" role="separator"></div>
+                <div role="menuitem" id="diagMenuBtn" tabindex="-1">
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                    <path d="M10 13H8" />
+                    <path d="M16 17H8" />
+                    <path d="M16 13h-2" />
+                  </svg>
+                  <span>Diagnostics</span>
+                  <span class="badge menu-item-badge hidden" id="diagMenuBadge"></span>
+                  <kbd>D</kbd>
+                </div>
 
-          <button type="button" class="menu-item" id="themeBtn" role="menuitemcheckbox" aria-checked="false" title="Toggle Light/Dark Theme">
-            <span class="menu-item-left">
-              <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-              <span>Dark mode</span>
-            </span>
-            <span class="menu-switch" id="themeSwitch" aria-hidden="true"></span>
-          </button>
+                <div role="menuitem" id="shortcutsMenuBtn" tabindex="-1">
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="M6 8h.001" />
+                    <path d="M10 8h.001" />
+                    <path d="M14 8h.001" />
+                    <path d="M18 8h.001" />
+                    <path d="M8 12h.001" />
+                    <path d="M12 12h.001" />
+                    <path d="M16 12h.001" />
+                    <path d="M7 16h10" />
+                  </svg>
+                  <span>Shortcuts</span>
+                  <kbd>?</kbd>
+                </div>
+              </div>
+
+              <hr role="separator" />
+
+              <div role="group" aria-labelledby="menu-group-workspace">
+                <div data-group-label id="menu-group-workspace">Workspace</div>
+
+                <div
+                  role="menuitemcheckbox"
+                  id="themeBtn"
+                  aria-checked="false"
+                  tabindex="-1"
+                >
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                  </svg>
+                  <span>Dark mode</span>
+                  <span data-indicator aria-hidden="true">
+                    <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </span>
+                </div>
+
+                <a role="menuitem" href="/?hub=1" tabindex="-1">
+                  <svg class="size-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="7" height="7" x="3" y="3" rx="1" />
+                    <rect width="7" height="7" x="14" y="3" rx="1" />
+                    <rect width="7" height="7" x="14" y="14" rx="1" />
+                    <rect width="7" height="7" x="3" y="14" rx="1" />
+                  </svg>
+                  <span>All projects</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
-  <div id="connectionBanner" class="connection-banner hidden" role="status">
-    Connection to preview server lost. Reconnecting...
+  <div id="connectionBanner" class="connection-banner hidden" role="status" aria-live="polite">
+    <svg class="size-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </svg>
+    <span id="connectionBannerText">Connection to preview server lost. Reconnecting…</span>
   </div>
 
-  <main id="viewport" class="viewport" tabindex="0">
+  <main id="viewport" class="viewport scrollbar" tabindex="0">
     <div id="pagesContainer" class="pages-container"></div>
-    <div id="emptyState" class="empty-state">
-      <h2 id="emptyTitle">Loading Preview...</h2>
-      <p id="emptyMessage">Waiting for project state from the local preview server.</p>
+
+    <div id="emptyState" class="empty empty-viewport">
+      <figure id="emptyIcon" aria-hidden="true">
+        <svg class="animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+        </svg>
+      </figure>
+      <header>
+        <h2 id="emptyTitle">Loading Preview…</h2>
+        <p id="emptyMessage">Waiting for project state from the local preview server.</p>
+      </header>
+      <footer id="emptyActions" class="hidden">
+        <button type="button" class="btn" data-variant="outline" data-size="sm" id="emptyRecompileBtn">
+          Recompile Now
+        </button>
+      </footer>
     </div>
   </main>
 
   <section id="diagDrawer" class="diag-drawer collapsed" aria-label="Build Diagnostics">
-    <div class="diag-header">
-      <div class="diag-header-left">
-        <strong id="diagSummary">Diagnostics</strong>
-        <span class="muted" id="diagMeta"></span>
+    <div
+      id="diagResizer"
+      class="diag-resizer"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Resize diagnostics drawer"
+      tabindex="0"
+    ></div>
+
+    <div class="tabs diag-tabs-root" id="diagTabs">
+      <div class="diag-header">
+        <div class="diag-header-left">
+          <div role="tablist" class="diag-tablist" aria-label="Filter diagnostics">
+            <button type="button" role="tab" id="tabAll" aria-controls="panelAll" aria-selected="true">
+              All
+              <span class="badge" data-variant="secondary" id="tabAllCount">0</span>
+            </button>
+            <button type="button" role="tab" id="tabErrors" aria-controls="panelErrors" aria-selected="false">
+              Errors
+              <span class="badge badge-status-err hidden" id="tabErrCount">0</span>
+            </button>
+            <button type="button" role="tab" id="tabWarnings" aria-controls="panelWarnings" aria-selected="false">
+              Warnings
+              <span class="badge badge-status-warn hidden" id="tabWarnCount">0</span>
+            </button>
+            <button type="button" role="tab" id="tabNotices" aria-controls="panelNotices" aria-selected="false">
+              Notices
+              <span class="badge badge-status-busy hidden" id="tabNoticeCount">0</span>
+            </button>
+          </div>
+          <span class="badge hidden" data-variant="outline" id="diagMeta"></span>
+        </div>
+
+        <div class="diag-header-right">
+          <button type="button" class="btn" data-variant="outline" data-size="xs" id="copyDiagBtn">
+            <svg class="size-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            <span id="copyDiagLabel">Copy</span>
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-variant="ghost"
+            data-size="icon-xs"
+            id="closeDiagBtn"
+            aria-label="Close Diagnostics"
+            data-tooltip="Close (Esc)"
+            data-side="top"
+            data-align="end"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <div class="diag-header-right">
-        <button type="button" class="btn btn-sm" id="copyDiagBtn">Copy Diagnostics</button>
-        <button type="button" class="btn btn-sm" id="closeDiagBtn">Hide</button>
+
+      <div id="diagBody" class="diag-body scrollbar">
+        <div role="tabpanel" id="panelAll" aria-labelledby="tabAll"></div>
+        <div role="tabpanel" id="panelErrors" aria-labelledby="tabErrors" hidden></div>
+        <div role="tabpanel" id="panelWarnings" aria-labelledby="tabWarnings" hidden></div>
+        <div role="tabpanel" id="panelNotices" aria-labelledby="tabNotices" hidden></div>
       </div>
     </div>
-    <div id="diagBody" class="diag-body"></div>
   </section>
+
+  <!-- Keyboard Shortcuts Dialog -->
+  <dialog id="shortcutsDialog" class="dialog" aria-labelledby="shortcutsTitle" aria-describedby="shortcutsDesc">
+    <div>
+      <header>
+        <h2 id="shortcutsTitle">Keyboard Shortcuts</h2>
+        <p id="shortcutsDesc">Quick controls for navigating and compiling your LaTeX preview.</p>
+      </header>
+      <section class="shortcut-list">
+        <div class="shortcut-row">
+          <span>Previous / Next page</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">←</kbd>
+            <kbd class="kbd">→</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Zoom in / Zoom out</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">+</kbd>
+            <kbd class="kbd">-</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Reset zoom (Fit Width)</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">0</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Force recompile</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">R</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Toggle diagnostics drawer</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">D</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Show keyboard shortcuts</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">?</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span>Close panel or dialog</span>
+          <span class="shortcut-keys">
+            <kbd class="kbd">Esc</kbd>
+          </span>
+        </div>
+      </section>
+      <footer>
+        <form method="dialog">
+          <button type="submit" class="btn" data-variant="outline" data-size="sm">Close</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <ol id="toaster" class="toaster" role="list" aria-label="Notifications"></ol>
 
   <script type="module" src="/assets/viewer/viewer.js"></script>
 </body>

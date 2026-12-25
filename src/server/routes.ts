@@ -42,6 +42,8 @@ interface AssetRoots {
   viewerDir: string;
   pdfjsBundledDir: string | null;
   pdfjsNodeModulesDir: string | null;
+  basecoatBundledDir: string | null;
+  basecoatNodeModulesDir: string | null;
 }
 
 function resolveAssetRoots(): AssetRoots {
@@ -74,6 +76,8 @@ function resolveAssetRoots(): AssetRoots {
 
   let pdfjsBundledDir: string | null = null;
   let pdfjsNodeModulesDir: string | null = null;
+  let basecoatBundledDir: string | null = null;
+  let basecoatNodeModulesDir: string | null = null;
   for (const base of candidateRoots) {
     const directPdfjs = resolve(base, 'assets', 'pdfjs');
     if (!pdfjsBundledDir && existsSync(resolve(directPdfjs, 'pdf.min.mjs'))) {
@@ -87,9 +91,28 @@ function resolveAssetRoots(): AssetRoots {
     if (!pdfjsNodeModulesDir && existsSync(resolve(nmPdfjs, 'build', 'pdf.min.mjs'))) {
       pdfjsNodeModulesDir = nmPdfjs;
     }
+
+    const directBasecoat = resolve(base, 'assets', 'basecoat');
+    if (!basecoatBundledDir && existsSync(resolve(directBasecoat, 'basecoat.min.js'))) {
+      basecoatBundledDir = directBasecoat;
+    }
+    const distBasecoat = resolve(base, 'dist', 'assets', 'basecoat');
+    if (!basecoatBundledDir && existsSync(resolve(distBasecoat, 'basecoat.min.js'))) {
+      basecoatBundledDir = distBasecoat;
+    }
+    const nmBasecoat = resolve(base, 'node_modules', 'basecoat-css', 'dist', 'js');
+    if (!basecoatNodeModulesDir && existsSync(resolve(nmBasecoat, 'basecoat.min.js'))) {
+      basecoatNodeModulesDir = nmBasecoat;
+    }
   }
 
-  return { viewerDir, pdfjsBundledDir, pdfjsNodeModulesDir };
+  return {
+    viewerDir,
+    pdfjsBundledDir,
+    pdfjsNodeModulesDir,
+    basecoatBundledDir,
+    basecoatNodeModulesDir,
+  };
 }
 
 function sendJson(
@@ -341,6 +364,28 @@ function resolvePdfjsAssetFile(relPath: string, roots: AssetRoots): string | nul
   return null;
 }
 
+function resolveBasecoatAssetFile(relPath: string, roots: AssetRoots): string | null {
+  if (!relPath || relPath.includes('\0') || relPath.includes('..') || relPath.includes('\\')) {
+    return null;
+  }
+
+  if (roots.basecoatBundledDir) {
+    const candidate = resolve(roots.basecoatBundledDir, relPath);
+    if (isPathInside(roots.basecoatBundledDir, candidate) && existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  if (roots.basecoatNodeModulesDir) {
+    const candidate = resolve(roots.basecoatNodeModulesDir, relPath);
+    if (isPathInside(roots.basecoatNodeModulesDir, candidate) && existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
 export function createRouteHandler(ctx: RouteContext) {
   const assetRoots = resolveAssetRoots();
 
@@ -418,6 +463,23 @@ export function createRouteHandler(ctx: RouteContext) {
       const filePath = resolvePdfjsAssetFile(rel, assetRoots);
       if (!filePath) {
         sendText(res, 404, 'PDF.js asset not found');
+        return;
+      }
+      serveStaticFile(req, res, filePath, 'public, max-age=3600');
+      return;
+    }
+
+    if (pathname.startsWith('/assets/basecoat/') && (method === 'GET' || method === 'HEAD')) {
+      let rel: string;
+      try {
+        rel = decodeURIComponent(pathname.slice('/assets/basecoat/'.length));
+      } catch {
+        sendText(res, 400, 'Invalid asset encoding');
+        return;
+      }
+      const filePath = resolveBasecoatAssetFile(rel, assetRoots);
+      if (!filePath) {
+        sendText(res, 404, 'Basecoat asset not found');
         return;
       }
       serveStaticFile(req, res, filePath, 'public, max-age=3600');

@@ -3,6 +3,21 @@ import * as pdfjsLib from '/assets/pdfjs/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/pdfjs/pdf.worker.min.mjs';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const ZOOM_LABELS = {
+  'fit-width': 'Fit Width',
+  'fit-page': 'Fit Page',
+  '0.5': '50%',
+  '0.75': '75%',
+  '1': '100%',
+  '1.25': '125%',
+  '1.5': '150%',
+  '2': '200%',
+};
+
+const ICON_SPINNER = `<svg class="animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+const ICON_FILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>`;
+const ICON_ALERT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`;
+const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`;
 
 const memoryStorage = new Map();
 function storageGet(key) {
@@ -30,6 +45,9 @@ const projectId = extractProjectId();
 
 const els = {
   projectSelect: document.getElementById('projectSelect'),
+  projectSelectListbox: document.getElementById('projectSelect-listbox'),
+  projectSelectInput: document.getElementById('projectSelect-input'),
+  projectSelectLabel: document.getElementById('projectSelect-label'),
   prevPageBtn: document.getElementById('prevPageBtn'),
   nextPageBtn: document.getElementById('nextPageBtn'),
   pageInput: document.getElementById('pageInput'),
@@ -37,34 +55,54 @@ const els = {
   zoomOutBtn: document.getElementById('zoomOutBtn'),
   zoomInBtn: document.getElementById('zoomInBtn'),
   zoomSelect: document.getElementById('zoomSelect'),
+  zoomSelectInput: document.getElementById('zoomSelect-input'),
   statusBadge: document.getElementById('statusBadge'),
   statusSpinner: document.getElementById('statusSpinner'),
+  statusCheck: document.getElementById('statusCheck'),
   statusText: document.getElementById('statusText'),
   statusErrCount: document.getElementById('statusErrCount'),
   statusWarnCount: document.getElementById('statusWarnCount'),
-  splitActionsWrap: document.getElementById('splitActionsWrap'),
+  actionsDropdown: document.getElementById('actionsDropdown'),
   recompileBtn: document.getElementById('recompileBtn'),
+  recompileIcon: document.getElementById('recompileIcon'),
   actionsMenuBtn: document.getElementById('actionsMenuBtn'),
-  actionsMenu: document.getElementById('actionsMenu'),
   watchBtn: document.getElementById('watchBtn'),
-  watchSwitch: document.getElementById('watchSwitch'),
   downloadBtn: document.getElementById('downloadBtn'),
   diagMenuBtn: document.getElementById('diagMenuBtn'),
   diagMenuBadge: document.getElementById('diagMenuBadge'),
+  shortcutsMenuBtn: document.getElementById('shortcutsMenuBtn'),
   themeBtn: document.getElementById('themeBtn'),
-  themeSwitch: document.getElementById('themeSwitch'),
   connectionBanner: document.getElementById('connectionBanner'),
+  connectionBannerText: document.getElementById('connectionBannerText'),
   viewport: document.getElementById('viewport'),
   pagesContainer: document.getElementById('pagesContainer'),
   emptyState: document.getElementById('emptyState'),
+  emptyIcon: document.getElementById('emptyIcon'),
   emptyTitle: document.getElementById('emptyTitle'),
   emptyMessage: document.getElementById('emptyMessage'),
+  emptyActions: document.getElementById('emptyActions'),
+  emptyRecompileBtn: document.getElementById('emptyRecompileBtn'),
   diagDrawer: document.getElementById('diagDrawer'),
-  diagSummary: document.getElementById('diagSummary'),
+  diagResizer: document.getElementById('diagResizer'),
+  diagTabs: document.getElementById('diagTabs'),
+  tabAll: document.getElementById('tabAll'),
+  tabErrors: document.getElementById('tabErrors'),
+  tabWarnings: document.getElementById('tabWarnings'),
+  tabNotices: document.getElementById('tabNotices'),
+  tabAllCount: document.getElementById('tabAllCount'),
+  tabErrCount: document.getElementById('tabErrCount'),
+  tabWarnCount: document.getElementById('tabWarnCount'),
+  tabNoticeCount: document.getElementById('tabNoticeCount'),
+  panelAll: document.getElementById('panelAll'),
+  panelErrors: document.getElementById('panelErrors'),
+  panelWarnings: document.getElementById('panelWarnings'),
+  panelNotices: document.getElementById('panelNotices'),
   diagMeta: document.getElementById('diagMeta'),
-  diagBody: document.getElementById('diagBody'),
   copyDiagBtn: document.getElementById('copyDiagBtn'),
+  copyDiagLabel: document.getElementById('copyDiagLabel'),
   closeDiagBtn: document.getElementById('closeDiagBtn'),
+  shortcutsDialog: document.getElementById('shortcutsDialog'),
+  toaster: document.getElementById('toaster'),
 };
 
 const state = {
@@ -84,39 +122,73 @@ const state = {
   notices: [],
   watchState: 'running',
   eventSource: null,
-  isUpdatingZoom: false,
+  suppressZoomEvent: false,
+  manualCompilePending: false,
 };
 
+function notify(category, title, description = '', duration = 2600) {
+  if (els.toaster && typeof els.toaster.toast === 'function') {
+    els.toaster.toast({ category, title, description, duration });
+  }
+}
+
+function getCurrentTheme() {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  storageSet('latex-preview-theme', theme);
   const isDark = theme === 'dark';
+  if (window.basecoat?.theme) {
+    window.basecoat.theme.set(isDark ? 'dark' : 'light');
+  } else {
+    document.documentElement.classList.toggle('dark', isDark);
+  }
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  storageSet('latex-preview-theme', isDark ? 'dark' : 'light');
+  storageSet('themeMode', isDark ? 'dark' : 'light');
   if (els.themeBtn) {
     els.themeBtn.setAttribute('aria-checked', String(isDark));
   }
-  if (els.themeSwitch) {
-    els.themeSwitch.classList.toggle('is-on', isDark);
+}
+
+function setZoomSelectValue(value, silent = true) {
+  const normalized = ZOOM_LABELS[value] ? value : 'fit-width';
+  state.zoomMode = normalized;
+  els.zoomSelectInput.value = normalized;
+
+  const options = els.zoomSelect.querySelectorAll('[role="option"]');
+  options.forEach((opt) => {
+    if (opt.dataset.value === normalized) {
+      opt.setAttribute('aria-selected', 'true');
+    } else {
+      opt.removeAttribute('aria-selected');
+    }
+  });
+
+  const labelEl = els.zoomSelect.querySelector(':scope > button > span');
+  if (labelEl) {
+    labelEl.textContent = ZOOM_LABELS[normalized];
+  }
+
+  if (els.zoomSelect.dataset.selectInitialized) {
+    state.suppressZoomEvent = silent;
+    try {
+      if (typeof els.zoomSelect.refresh === 'function') {
+        els.zoomSelect.refresh();
+      }
+    } finally {
+      state.suppressZoomEvent = false;
+    }
   }
 }
 
-function setActionsMenuOpen(open) {
-  if (!els.actionsMenu || !els.actionsMenuBtn || !els.splitActionsWrap) return;
-  els.actionsMenu.classList.toggle('hidden', !open);
-  els.actionsMenuBtn.setAttribute('aria-expanded', String(open));
-  els.splitActionsWrap.classList.toggle('menu-open', open);
-}
-
+// Initial theme & zoom restoration
 {
-  const savedTheme = storageGet('latex-preview-theme');
+  const savedTheme = storageGet('latex-preview-theme') || storageGet('themeMode');
   const prefersDark =
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
-  if ([...els.zoomSelect.options].some((o) => o.value === state.zoomMode)) {
-    els.zoomSelect.value = state.zoomMode;
-  } else {
-    state.zoomMode = 'fit-width';
-    els.zoomSelect.value = 'fit-width';
-  }
+  setZoomSelectValue(state.zoomMode, true);
 }
 
 function escapeHtml(text) {
@@ -127,27 +199,43 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
+function setEmptyState({ icon = ICON_FILE, title, message, showAction = false }) {
+  els.emptyState.classList.remove('hidden');
+  els.emptyIcon.innerHTML = icon;
+  els.emptyTitle.textContent = title;
+  els.emptyMessage.textContent = message;
+  els.emptyActions.classList.toggle('hidden', !showAction);
+}
+
 function setStatusBadge(kind, options = {}) {
   const {
     text = '',
     spinning = false,
+    check = false,
     detail = '',
     errCount = 0,
     warnCount = 0,
   } = options;
 
-  els.statusBadge.classList.remove('status-ok', 'status-err', 'status-err-text', 'status-busy', 'status-idle');
+  els.statusBadge.classList.remove(
+    'status-ok-clean',
+    'status-err',
+    'status-err-text',
+    'status-busy',
+    'status-idle',
+  );
   if (kind) {
     els.statusBadge.classList.add(kind);
   }
 
   els.statusSpinner.classList.toggle('hidden', !spinning);
+  els.statusCheck.classList.toggle('hidden', !check);
 
   els.statusText.textContent = text;
   els.statusText.classList.toggle('hidden', !text);
 
   if (errCount > 0) {
-    els.statusErrCount.textContent = String(errCount);
+    els.statusErrCount.textContent = `${errCount} err`;
     els.statusErrCount.classList.remove('hidden');
   } else {
     els.statusErrCount.textContent = '';
@@ -155,25 +243,32 @@ function setStatusBadge(kind, options = {}) {
   }
 
   if (warnCount > 0) {
-    els.statusWarnCount.textContent = String(warnCount);
+    els.statusWarnCount.textContent = `${warnCount} warn`;
     els.statusWarnCount.classList.remove('hidden');
   } else {
     els.statusWarnCount.textContent = '';
     els.statusWarnCount.classList.add('hidden');
   }
 
-  const hasContent = Boolean(spinning || text || errCount > 0 || warnCount > 0);
+  const hasContent = Boolean(spinning || check || text || errCount > 0 || warnCount > 0);
   els.statusBadge.classList.toggle('hidden', !hasContent);
 
-  els.statusBadge.title = detail
-    ? `${detail} — Click to toggle diagnostics`
-    : 'Toggle Diagnostics Drawer';
+  els.statusBadge.setAttribute(
+    'data-tooltip',
+    detail ? `${detail} · Diagnostics (D)` : 'Toggle diagnostics (D)',
+  );
+}
+
+function formatDuration(durationMs) {
+  if (durationMs == null) return '';
+  if (durationMs < 1000) return `${Math.round(durationMs)}ms`;
+  return `${(durationMs / 1000).toFixed(1)}s`;
 }
 
 function formatSuccessTooltip({ durationMs, pageCount, totalWarnings, buildId }) {
   const parts = ['Compiled'];
   if (buildId != null) parts.push(`#${buildId}`);
-  if (durationMs != null) parts.push(`${(durationMs / 1000).toFixed(1)}s`);
+  if (durationMs != null) parts.push(formatDuration(durationMs));
   if (pageCount != null) parts.push(`${pageCount}p`);
   if (totalWarnings > 0) {
     parts.push(`${totalWarnings} warning${totalWarnings === 1 ? '' : 's'}`);
@@ -195,12 +290,6 @@ function updateWatchButton(watchState) {
   state.watchState = watchState;
   const active = watchState === 'running';
   els.watchBtn.setAttribute('aria-checked', String(active));
-  if (els.watchSwitch) {
-    els.watchSwitch.classList.toggle('is-on', active);
-  }
-  els.watchBtn.title = active
-    ? 'Auto-compile is on (click to pause)'
-    : 'Auto-compile is off (click to enable)';
 }
 
 function updateDownloadLink(buildId) {
@@ -208,72 +297,127 @@ function updateDownloadLink(buildId) {
     els.downloadBtn.href = `/api/projects/${encodeURIComponent(projectId)}/pdf?v=${encodeURIComponent(
       String(buildId),
     )}&download=1`;
-    els.downloadBtn.classList.remove('disabled');
     els.downloadBtn.removeAttribute('aria-disabled');
   } else {
     els.downloadBtn.href = '#';
-    els.downloadBtn.classList.add('disabled');
     els.downloadBtn.setAttribute('aria-disabled', 'true');
   }
+}
+
+function renderDiagnosticCard(item) {
+  if (item.kind === 'notice') {
+    return `
+      <article class="diag-card diag-notice">
+        <div class="diag-card-head">
+          <span class="badge badge-status-busy">Notice</span>
+        </div>
+        <div class="diag-msg">${escapeHtml(item.message)}</div>
+      </article>
+    `;
+  }
+
+  const isErr = item.severity === 'error';
+  const cardCls = isErr ? 'diag-error' : 'diag-warning';
+  const badgeCls = isErr ? 'badge-status-err' : 'badge-status-warn';
+  const label = isErr ? 'Error' : 'Warning';
+  const loc = item.line != null ? `${item.file}:${item.line}` : item.file || 'unknown';
+  const snippetHtml = item.sourceSnippet
+    ? `<div class="code-block diag-snippet-block" data-size="sm"><pre><code>${escapeHtml(
+        item.sourceSnippet,
+      )}</code></pre></div>`
+    : '';
+
+  return `
+    <article class="diag-card ${cardCls}">
+      <div class="diag-card-head">
+        <span class="badge ${badgeCls}">${label}</span>
+        <span class="diag-loc">${escapeHtml(loc)}</span>
+        ${item.source ? `<span class="badge" data-variant="outline">${escapeHtml(item.source)}</span>` : ''}
+      </div>
+      <div class="diag-msg">${escapeHtml(item.message)}</div>
+      ${snippetHtml}
+    </article>
+  `;
+}
+
+function renderEmptyPanel(text) {
+  return `
+    <div class="empty py-5 px-4 border-0">
+      <figure aria-hidden="true">${ICON_CHECK}</figure>
+      <header>
+        <p>${escapeHtml(text)}</p>
+      </header>
+    </div>
+  `;
+}
+
+function renderPanel(panelEl, items, emptyText) {
+  if (!items.length) {
+    panelEl.innerHTML = renderEmptyPanel(emptyText);
+    return;
+  }
+  panelEl.innerHTML = `<div class="diag-list">${items.map(renderDiagnosticCard).join('')}</div>`;
 }
 
 function renderDiagnostics(diagnostics, notices, metaText = '') {
   state.diagnostics = Array.isArray(diagnostics) ? diagnostics : [];
   state.notices = Array.isArray(notices) ? notices : [];
 
-  const errCount = state.diagnostics.filter((d) => d.severity === 'error').length;
-  const warnCount = state.diagnostics.filter((d) => d.severity === 'warning').length;
-  els.diagSummary.textContent = `Diagnostics (${errCount} errors, ${warnCount} warnings)`;
-  els.diagMeta.textContent = metaText;
+  const errorItems = state.diagnostics.filter((d) => d.severity === 'error');
+  const warningItems = state.diagnostics.filter((d) => d.severity === 'warning');
+  const noticeItems = state.notices.map((message) => ({ kind: 'notice', message }));
+  const allItems = [...errorItems, ...warningItems, ...noticeItems];
+
+  const errCount = errorItems.length;
+  const warnCount = warningItems.length;
+  const noticeCount = noticeItems.length;
+
+  els.tabAllCount.textContent = String(allItems.length);
+
+  els.tabErrCount.textContent = String(errCount);
+  els.tabErrCount.classList.toggle('hidden', errCount === 0);
+
+  els.tabWarnCount.textContent = String(warnCount);
+  els.tabWarnCount.classList.toggle('hidden', warnCount === 0);
+
+  els.tabNoticeCount.textContent = String(noticeCount);
+  els.tabNoticeCount.classList.toggle('hidden', noticeCount === 0);
+
+  if (metaText) {
+    els.diagMeta.textContent = metaText;
+    els.diagMeta.classList.remove('hidden');
+  } else {
+    els.diagMeta.textContent = '';
+    els.diagMeta.classList.add('hidden');
+  }
 
   if (els.diagMenuBadge) {
-    els.diagMenuBadge.classList.remove('hidden', 'badge-err', 'badge-warn');
+    els.diagMenuBadge.classList.remove('hidden', 'badge-status-err', 'badge-status-warn');
     if (errCount > 0) {
       els.diagMenuBadge.textContent = String(errCount);
-      els.diagMenuBadge.classList.add('badge-err');
+      els.diagMenuBadge.classList.add('badge-status-err');
     } else if (warnCount > 0) {
       els.diagMenuBadge.textContent = String(warnCount);
-      els.diagMenuBadge.classList.add('badge-warn');
+      els.diagMenuBadge.classList.add('badge-status-warn');
     } else {
       els.diagMenuBadge.textContent = '';
       els.diagMenuBadge.classList.add('hidden');
     }
   }
 
-  if (state.diagnostics.length === 0 && state.notices.length === 0) {
-    els.diagBody.innerHTML = '<div class="muted">No errors or warnings.</div>';
-    return;
-  }
+  renderPanel(els.panelAll, allItems, 'No errors, warnings, or notices.');
+  renderPanel(els.panelErrors, errorItems, 'No compilation errors.');
+  renderPanel(els.panelWarnings, warningItems, 'No warnings reported.');
+  renderPanel(els.panelNotices, noticeItems, 'No build notices.');
+}
 
-  const parts = [];
-  for (const notice of state.notices) {
-    parts.push(`
-      <div class="diag-item diag-notice">
-        <div class="diag-title"><span>Notice</span></div>
-        <div class="diag-msg">${escapeHtml(notice)}</div>
-      </div>
-    `);
+function selectDiagTab(tabEl) {
+  if (!tabEl) return;
+  if (typeof els.diagTabs?.select === 'function') {
+    els.diagTabs.select(tabEl);
+  } else {
+    tabEl.click();
   }
-
-  for (const d of state.diagnostics) {
-    const cls = d.severity === 'error' ? 'diag-error' : 'diag-warning';
-    const loc = d.line != null ? `${d.file}:${d.line}` : d.file || 'unknown';
-    const snippetHtml = d.sourceSnippet
-      ? `<pre class="diag-snippet">${escapeHtml(d.sourceSnippet)}</pre>`
-      : '';
-    parts.push(`
-      <div class="diag-item ${cls}">
-        <div class="diag-title">
-          <span>${escapeHtml(d.severity.toUpperCase())}</span>
-          <span class="diag-loc">${escapeHtml(loc)}</span>
-        </div>
-        <div class="diag-msg">${escapeHtml(d.message)}</div>
-        ${snippetHtml}
-      </div>
-    `);
-  }
-
-  els.diagBody.innerHTML = parts.join('');
 }
 
 function setDrawerOpen(open) {
@@ -324,7 +468,7 @@ function updateCurrentPageDisplay(page) {
 
 function computeScaleForPage(baseViewport) {
   const padX = 48;
-  const padY = 40;
+  const padY = 44;
   const availWidth = Math.max(240, els.viewport.clientWidth - padX);
   const availHeight = Math.max(240, els.viewport.clientHeight - padY);
 
@@ -503,7 +647,7 @@ async function layoutAndRenderDocument(pdfDoc, buildId, anchor, seq) {
       slot.style.height = `${defaultH}px`;
       const ph = document.createElement('div');
       ph.className = 'page-placeholder';
-      ph.textContent = `Page ${pageNum}`;
+      ph.innerHTML = `<div class="skeleton w-16 h-3"></div><span>Page ${pageNum}</span>`;
       slot.appendChild(ph);
       els.pagesContainer.appendChild(slot);
     } else {
@@ -516,7 +660,6 @@ async function layoutAndRenderDocument(pdfDoc, buildId, anchor, seq) {
     newSlots.push(slot);
   }
 
-  // Remove excess page slots if new PDF has fewer pages
   for (let i = pdfDoc.numPages; i < existingSlots.length; i += 1) {
     existingSlots[i].remove();
   }
@@ -593,14 +736,16 @@ async function loadPdfBuild(buildId, explicitPage = null) {
     }
     const status = err && typeof err.status === 'number' ? err.status : null;
     if (status === 404) {
-      // Evicted buildId: resync from /status and load latest
       await syncFromStatus();
       return;
     }
     if (!state.pdfDoc) {
-      els.emptyState.classList.remove('hidden');
-      els.emptyTitle.textContent = 'Failed to Render PDF';
-      els.emptyMessage.textContent = err instanceof Error ? err.message : String(err);
+      setEmptyState({
+        icon: ICON_ALERT,
+        title: 'Failed to Render PDF',
+        message: err instanceof Error ? err.message : String(err),
+        showAction: true,
+      });
     }
   }
 }
@@ -623,24 +768,55 @@ async function applyZoomChange() {
   await layoutAndRenderDocument(state.pdfDoc, state.loadedBuildId, anchor, seq);
 }
 
+function stepZoom(direction) {
+  const current = state.effectiveScale || 1;
+  let next;
+  if (direction > 0) {
+    next = ZOOM_STEPS.find((s) => s > current + 0.02) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
+  } else {
+    const reversed = [...ZOOM_STEPS].reverse();
+    next = reversed.find((s) => s < current - 0.02) ?? ZOOM_STEPS[0];
+  }
+  const nextVal = String(next);
+  setZoomSelectValue(nextVal, true);
+  storageSet('latex-preview-zoom', nextVal);
+  void applyZoomChange();
+}
+
 async function loadProjectList() {
   try {
     const resp = await fetch('/api/projects', { cache: 'no-store' });
     if (!resp.ok) return;
     const data = await resp.json();
     const projects = Array.isArray(data.projects) ? data.projects : [];
-    els.projectSelect.innerHTML = projects
-      .map(
-        (p) =>
-          `<option value="${escapeHtml(p.projectId)}"${
-            p.projectId === projectId ? ' selected' : ''
-          }>${escapeHtml(p.name)}</option>`,
-      )
+
+    const list =
+      projects.length > 0
+        ? projects
+        : projectId
+          ? [{ projectId, name: projectId }]
+          : [];
+
+    const activeProj = list.find((p) => p.projectId === projectId);
+    els.projectSelectInput.value = projectId || '';
+    if (activeProj) {
+      els.projectSelectLabel.textContent = activeProj.name;
+    }
+
+    els.projectSelectListbox.innerHTML = list
+      .map((p) => {
+        const isSelected = p.projectId === projectId;
+        return `<div role="option" data-value="${escapeHtml(p.projectId)}" data-label="${escapeHtml(
+          p.name,
+        )}"${isSelected ? ' aria-selected="true"' : ''}>
+          <svg class="size-3.5 text-muted-foreground shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+          <span class="truncate">${escapeHtml(p.name)}</span>
+        </div>`;
+      })
       .join('');
-    if (projects.length === 0 && projectId) {
-      els.projectSelect.innerHTML = `<option value="${escapeHtml(projectId)}">${escapeHtml(
-        projectId,
-      )}</option>`;
+
+    if (window.basecoat?.refresh) {
+      window.basecoat.refresh(els.projectSelect);
     }
   } catch {
     // Non-fatal.
@@ -650,11 +826,14 @@ async function loadProjectList() {
 function applyProjectSnapshot(snapshot) {
   state.project = snapshot;
   document.title = `${snapshot.name} - LaTeX Preview`;
+  if (els.projectSelectLabel && (!els.projectSelectLabel.textContent || els.projectSelectLabel.textContent === 'Loading…')) {
+    els.projectSelectLabel.textContent = snapshot.name;
+  }
   updateWatchButton(snapshot.watchState);
   renderDiagnostics(
     snapshot.diagnostics,
     snapshot.notices,
-    snapshot.engine ? `Engine: ${snapshot.engine}` : '',
+    snapshot.engine ? `${snapshot.engine}` : '',
   );
 
   if (snapshot.status === 'compiling') {
@@ -665,7 +844,9 @@ function applyProjectSnapshot(snapshot) {
     });
   } else if (snapshot.status === 'succeeded') {
     const warnCount = snapshot.totalWarnings || 0;
-    setStatusBadge('status-ok', {
+    setStatusBadge(warnCount === 0 ? 'status-ok-clean' : 'status-idle', {
+      check: warnCount === 0,
+      text: warnCount === 0 ? formatDuration(snapshot.lastBuildDurationMs) || 'Ready' : '',
       warnCount,
       detail: formatSuccessTooltip({
         durationMs: snapshot.lastBuildDurationMs,
@@ -688,8 +869,9 @@ function applyProjectSnapshot(snapshot) {
       }),
     });
     setDrawerOpen(true);
+    selectDiagTab(els.tabErrors);
   } else {
-    setStatusBadge('status-idle', { detail: 'Idle' });
+    setStatusBadge('status-idle', { text: 'Idle', detail: 'Idle' });
   }
 
   if (snapshot.lastGoodBuildId != null) {
@@ -697,17 +879,27 @@ function applyProjectSnapshot(snapshot) {
       void loadPdfBuild(snapshot.lastGoodBuildId);
     }
   } else if (!state.pdfDoc) {
-    els.emptyState.classList.remove('hidden');
     if (snapshot.status === 'failed') {
-      els.emptyTitle.textContent = 'Compilation Failed';
-      els.emptyMessage.textContent =
-        'See the diagnostics drawer below to fix LaTeX errors and recompile.';
+      setEmptyState({
+        icon: ICON_ALERT,
+        title: 'Compilation Failed',
+        message: 'Review errors in the diagnostics drawer below and recompile once fixed.',
+        showAction: true,
+      });
     } else if (snapshot.status === 'compiling') {
-      els.emptyTitle.textContent = 'Compiling LaTeX...';
-      els.emptyMessage.textContent = 'The preview will appear automatically once compilation completes.';
+      setEmptyState({
+        icon: ICON_SPINNER,
+        title: 'Compiling LaTeX…',
+        message: 'The preview will appear automatically once compilation completes.',
+        showAction: false,
+      });
     } else {
-      els.emptyTitle.textContent = 'No PDF Compiled Yet';
-      els.emptyMessage.textContent = 'Click Recompile or trigger latex_preview from your AI client.';
+      setEmptyState({
+        icon: ICON_FILE,
+        title: 'No PDF Compiled Yet',
+        message: 'Click Recompile or trigger latex_preview from your MCP client.',
+        showAction: true,
+      });
     }
   }
 }
@@ -720,9 +912,12 @@ async function syncFromStatus() {
     });
     if (resp.status === 404) {
       setStatusBadge('status-err-text', { text: 'Not Found', detail: 'Project not found' });
-      els.emptyState.classList.remove('hidden');
-      els.emptyTitle.textContent = 'Project Not Found';
-      els.emptyMessage.textContent = `No active project with ID "${projectId}". Open the Hub to see active projects.`;
+      setEmptyState({
+        icon: ICON_ALERT,
+        title: 'Project Not Found',
+        message: `No active project with ID "${projectId}". Open the Hub to see active projects.`,
+        showAction: false,
+      });
       return;
     }
     if (!resp.ok) {
@@ -736,9 +931,12 @@ async function syncFromStatus() {
       detail: 'Unable to connect to preview server',
     });
     if (!state.pdfDoc) {
-      els.emptyState.classList.remove('hidden');
-      els.emptyTitle.textContent = 'Unable to Connect';
-      els.emptyMessage.textContent = err instanceof Error ? err.message : String(err);
+      setEmptyState({
+        icon: ICON_ALERT,
+        title: 'Unable to Connect',
+        message: err instanceof Error ? err.message : String(err),
+        showAction: false,
+      });
     }
   }
 }
@@ -757,6 +955,7 @@ function connectSse() {
   });
 
   es.addEventListener('error', () => {
+    els.connectionBannerText.textContent = 'Connection to preview server lost. Reconnecting…';
     els.connectionBanner.classList.remove('hidden');
   });
 
@@ -791,7 +990,10 @@ function connectSse() {
     try {
       const data = JSON.parse(ev.data);
       const warnCount = data.totalWarnings || 0;
-      setStatusBadge('status-ok', {
+      const durText = formatDuration(data.durationMs);
+      setStatusBadge(warnCount === 0 ? 'status-ok-clean' : 'status-idle', {
+        check: warnCount === 0,
+        text: warnCount === 0 ? durText || 'Ready' : '',
         warnCount,
         detail: formatSuccessTooltip({
           durationMs: data.durationMs,
@@ -803,6 +1005,20 @@ function connectSse() {
       renderDiagnostics(data.diagnostics, data.notices, `Build #${data.buildId} · ${data.engine}`);
       if ((data.totalErrors || 0) === 0) {
         setDrawerOpen(false);
+      }
+      if (state.manualCompilePending) {
+        state.manualCompilePending = false;
+        notify(
+          'success',
+          'Compiled successfully',
+          [
+            data.buildId != null ? `Build #${data.buildId}` : null,
+            durText || null,
+            data.pageCount != null ? `${data.pageCount} pages` : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        );
       }
       if (data.buildId != null) {
         void loadPdfBuild(data.buildId);
@@ -827,15 +1043,30 @@ function connectSse() {
         }),
       });
       const meta = data.keptPreviousPdf
-        ? `Build #${data.buildId} failed · Showing previous PDF (build #${data.lastGoodBuildId})`
+        ? `Build #${data.buildId} failed · Previous PDF (#${data.lastGoodBuildId})`
         : `Build #${data.buildId} failed`;
       renderDiagnostics(data.diagnostics, data.notices, meta);
       setDrawerOpen(true);
+      selectDiagTab(els.tabErrors);
+
+      if (state.manualCompilePending) {
+        state.manualCompilePending = false;
+        notify(
+          'error',
+          'Compilation failed',
+          `${errCount} error${errCount === 1 ? '' : 's'} reported in diagnostics.`,
+          4500,
+        );
+      }
+
       if (!state.pdfDoc) {
-        els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Compilation Failed';
-        els.emptyMessage.textContent =
-          'Review errors in the diagnostics drawer below. The preview will refresh automatically once fixed.';
+        setEmptyState({
+          icon: ICON_ALERT,
+          title: 'Compilation Failed',
+          message:
+            'Review errors in the diagnostics drawer below. The preview will refresh automatically once fixed.',
+          showAction: true,
+        });
       }
     } catch {
       void syncFromStatus();
@@ -856,6 +1087,7 @@ function connectSse() {
       const data = JSON.parse(ev.data);
       if (data.page) {
         jumpToPage(data.page);
+        notify('info', `Jumped to page ${data.page}`, '', 2000);
       }
     } catch {
       // Ignore.
@@ -863,15 +1095,47 @@ function connectSse() {
   });
 
   es.addEventListener('shutdown', () => {
-    els.connectionBanner.textContent = 'Preview server shut down.';
+    els.connectionBannerText.textContent = 'Preview server shut down.';
     els.connectionBanner.classList.remove('hidden');
     es.close();
   });
 }
 
+async function triggerRecompile() {
+  if (!projectId) return;
+  if (typeof els.actionsDropdown?.close === 'function') {
+    els.actionsDropdown.close(false);
+  }
+  state.manualCompilePending = true;
+  els.recompileBtn.disabled = true;
+  els.recompileIcon.classList.add('animate-spin');
+  try {
+    const resp = await fetch(`/api/projects/${encodeURIComponent(projectId)}/compile`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'latex-preview',
+      },
+      body: JSON.stringify({ force: true }),
+    });
+    if (!resp.ok) {
+      state.manualCompilePending = false;
+      notify('error', 'Recompile request failed', `Server returned HTTP ${resp.status}`, 4000);
+    }
+  } catch (err) {
+    state.manualCompilePending = false;
+    notify('error', 'Recompile request failed', err instanceof Error ? err.message : String(err), 4000);
+  } finally {
+    els.recompileBtn.disabled = false;
+    els.recompileIcon.classList.remove('animate-spin');
+  }
+}
+
+// ============================================================
 // Event bindings
-els.projectSelect.addEventListener('change', () => {
-  const nextId = els.projectSelect.value;
+// ============================================================
+els.projectSelect.addEventListener('change', (ev) => {
+  const nextId = ev.detail?.value || els.projectSelect.value;
   if (nextId && nextId !== projectId) {
     window.location.href = `/p/${encodeURIComponent(nextId)}`;
   }
@@ -881,30 +1145,28 @@ els.prevPageBtn.addEventListener('click', () => jumpToPage(state.currentPage - 1
 els.nextPageBtn.addEventListener('click', () => jumpToPage(state.currentPage + 1));
 els.pageInput.addEventListener('change', () => jumpToPage(els.pageInput.value));
 
-els.zoomSelect.addEventListener('change', () => {
-  state.zoomMode = els.zoomSelect.value;
+els.zoomSelect.addEventListener('change', (ev) => {
+  if (state.suppressZoomEvent) return;
+  const val = ev.detail?.value || els.zoomSelect.value;
+  if (!val) return;
+  state.zoomMode = val;
   storageSet('latex-preview-zoom', state.zoomMode);
   void applyZoomChange();
 });
 
-els.zoomInBtn.addEventListener('click', () => {
-  const current = state.effectiveScale || 1;
-  const next = ZOOM_STEPS.find((s) => s > current + 0.02) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
-  state.zoomMode = String(next);
-  els.zoomSelect.value = state.zoomMode;
-  storageSet('latex-preview-zoom', state.zoomMode);
-  void applyZoomChange();
-});
+els.zoomInBtn.addEventListener('click', () => stepZoom(1));
+els.zoomOutBtn.addEventListener('click', () => stepZoom(-1));
 
-els.zoomOutBtn.addEventListener('click', () => {
-  const current = state.effectiveScale || 1;
-  const reversed = [...ZOOM_STEPS].reverse();
-  const next = reversed.find((s) => s < current - 0.02) ?? ZOOM_STEPS[0];
-  state.zoomMode = String(next);
-  els.zoomSelect.value = state.zoomMode;
-  storageSet('latex-preview-zoom', state.zoomMode);
-  void applyZoomChange();
-});
+// Ctrl/Meta + scroll wheel zoom inside PDF viewport
+els.viewport.addEventListener(
+  'wheel',
+  (ev) => {
+    if (!ev.ctrlKey && !ev.metaKey) return;
+    ev.preventDefault();
+    stepZoom(ev.deltaY < 0 ? 1 : -1);
+  },
+  { passive: false },
+);
 
 els.statusBadge.addEventListener('click', () => {
   setDrawerOpen(els.diagDrawer.classList.contains('collapsed'));
@@ -925,82 +1187,146 @@ els.copyDiagBtn.addEventListener('click', async () => {
   const text = lines.join('\n\n') || 'No diagnostics.';
   try {
     await navigator.clipboard.writeText(text);
-    els.copyDiagBtn.textContent = 'Copied';
+    els.copyDiagLabel.textContent = 'Copied';
+    notify('success', 'Diagnostics copied', 'Copied to clipboard.', 2000);
     setTimeout(() => {
-      els.copyDiagBtn.textContent = 'Copy Diagnostics';
+      els.copyDiagLabel.textContent = 'Copy';
     }, 1500);
   } catch {
-    els.copyDiagBtn.textContent = 'Copy Failed';
-    setTimeout(() => {
-      els.copyDiagBtn.textContent = 'Copy Diagnostics';
-    }, 1500);
+    notify('error', 'Copy failed', 'Clipboard access was denied.', 3000);
   }
 });
 
-els.recompileBtn.addEventListener('click', async () => {
-  setActionsMenuOpen(false);
-  if (!projectId) return;
-  els.recompileBtn.disabled = true;
-  try {
-    await fetch(`/api/projects/${encodeURIComponent(projectId)}/compile`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'latex-preview',
-      },
-      body: JSON.stringify({ force: true }),
-    });
-  } finally {
-    els.recompileBtn.disabled = false;
-  }
+els.recompileBtn.addEventListener('click', () => {
+  void triggerRecompile();
 });
 
-els.actionsMenuBtn.addEventListener('click', (ev) => {
-  ev.stopPropagation();
-  setActionsMenuOpen(els.actionsMenu.classList.contains('hidden'));
-});
-
-document.addEventListener('click', (ev) => {
-  if (!els.actionsMenu.classList.contains('hidden') && !els.splitActionsWrap.contains(ev.target)) {
-    setActionsMenuOpen(false);
-  }
-});
-
-els.downloadBtn.addEventListener('click', () => {
-  setActionsMenuOpen(false);
+els.emptyRecompileBtn.addEventListener('click', () => {
+  void triggerRecompile();
 });
 
 els.diagMenuBtn.addEventListener('click', () => {
   setDrawerOpen(els.diagDrawer.classList.contains('collapsed'));
-  setActionsMenuOpen(false);
 });
 
-els.watchBtn.addEventListener('click', async () => {
-  if (!projectId) return;
-  const nextState = state.watchState === 'running' ? 'paused' : 'running';
-  els.watchBtn.disabled = true;
-  try {
-    const resp = await fetch(`/api/projects/${encodeURIComponent(projectId)}/watch`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'latex-preview',
-      },
-      body: JSON.stringify({ state: nextState }),
-    });
-    if (resp.ok) {
-      const updated = await resp.json();
-      updateWatchButton(updated.watchState);
-    }
-  } finally {
-    els.watchBtn.disabled = false;
+els.shortcutsMenuBtn.addEventListener('click', () => {
+  if (els.shortcutsDialog && !els.shortcutsDialog.open) {
+    els.shortcutsDialog.showModal();
   }
 });
 
-els.themeBtn.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
+els.shortcutsDialog.addEventListener('click', (ev) => {
+  if (ev.target === els.shortcutsDialog) {
+    els.shortcutsDialog.close();
+  }
 });
+
+// Handle checkbox menu items on the dropdown root (parent of [role="menu"]) so
+// our listener always runs AFTER Basecoat's dropdown-menu handler toggles aria-checked.
+els.actionsDropdown.addEventListener('click', async (ev) => {
+  const target = ev.target instanceof Element ? ev.target : null;
+  if (!target) return;
+
+  if (target.closest('#themeBtn')) {
+    const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    return;
+  }
+
+  if (target.closest('#watchBtn')) {
+    if (!projectId) return;
+    const nextState = state.watchState === 'running' ? 'paused' : 'running';
+    els.watchBtn.setAttribute('aria-checked', String(nextState === 'running'));
+    els.watchBtn.setAttribute('aria-disabled', 'true');
+    try {
+      const resp = await fetch(`/api/projects/${encodeURIComponent(projectId)}/watch`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'latex-preview',
+        },
+        body: JSON.stringify({ state: nextState }),
+      });
+      if (resp.ok) {
+        const updated = await resp.json();
+        updateWatchButton(updated.watchState);
+        notify(
+          'info',
+          updated.watchState === 'running' ? 'Auto-compile enabled' : 'Auto-compile paused',
+          '',
+          2000,
+        );
+      } else {
+        updateWatchButton(state.watchState);
+        notify('error', 'Failed to toggle auto-compile', `HTTP ${resp.status}`, 3500);
+      }
+    } catch (err) {
+      updateWatchButton(state.watchState);
+      notify(
+        'error',
+        'Failed to toggle auto-compile',
+        err instanceof Error ? err.message : String(err),
+        3500,
+      );
+    } finally {
+      els.watchBtn.removeAttribute('aria-disabled');
+    }
+  }
+});
+
+// Resizable diagnostics drawer drag handle
+{
+  const savedHeight = Number.parseInt(storageGet('latex-preview-diag-height') || '', 10);
+  if (Number.isFinite(savedHeight) && savedHeight >= 136 && savedHeight <= 600) {
+    document.documentElement.style.setProperty('--diag-height', `${savedHeight}px`);
+  }
+
+  let dragStartY = 0;
+  let dragStartHeight = 0;
+
+  const onPointerMove = (ev) => {
+    const delta = dragStartY - ev.clientY;
+    const maxH = Math.round(window.innerHeight * 0.65);
+    const nextH = Math.max(136, Math.min(maxH, dragStartHeight + delta));
+    document.documentElement.style.setProperty('--diag-height', `${nextH}px`);
+  };
+
+  const onPointerUp = (ev) => {
+    els.diagResizer.classList.remove('is-dragging');
+    if (els.diagResizer.hasPointerCapture(ev.pointerId)) {
+      els.diagResizer.releasePointerCapture(ev.pointerId);
+    }
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    const finalH = Math.round(els.diagDrawer.getBoundingClientRect().height);
+    if (finalH >= 136) {
+      storageSet('latex-preview-diag-height', String(finalH));
+    }
+  };
+
+  els.diagResizer.addEventListener('pointerdown', (ev) => {
+    if (!ev.isPrimary || ev.button !== 0) return;
+    ev.preventDefault();
+    dragStartY = ev.clientY;
+    dragStartHeight = els.diagDrawer.getBoundingClientRect().height;
+    els.diagResizer.classList.add('is-dragging');
+    els.diagResizer.setPointerCapture(ev.pointerId);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+  });
+
+  els.diagResizer.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+    ev.preventDefault();
+    const cur = els.diagDrawer.getBoundingClientRect().height;
+    const maxH = Math.round(window.innerHeight * 0.65);
+    const nextH = Math.max(136, Math.min(maxH, cur + (ev.key === 'ArrowUp' ? 28 : -28)));
+    document.documentElement.style.setProperty('--diag-height', `${nextH}px`);
+    storageSet('latex-preview-diag-height', String(Math.round(nextH)));
+  });
+}
 
 let scrollRaf = 0;
 els.viewport.addEventListener('scroll', () => {
@@ -1026,25 +1352,61 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && !els.actionsMenu.classList.contains('hidden')) {
-    setActionsMenuOpen(false);
-    els.actionsMenuBtn.focus();
+  if (ev.key === 'Escape') {
+    if (els.shortcutsDialog.open) {
+      els.shortcutsDialog.close();
+      return;
+    }
+    if (!els.diagDrawer.classList.contains('collapsed') && document.activeElement?.closest('#diagDrawer')) {
+      setDrawerOpen(false);
+      return;
+    }
+  }
+
+  const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || ev.target?.isContentEditable) {
     return;
   }
-  const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
-  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+
   if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') {
     jumpToPage(state.currentPage - 1);
   } else if (ev.key === 'ArrowRight' || ev.key === 'PageDown') {
     jumpToPage(state.currentPage + 1);
-  } else if ((ev.key === 'r' || ev.key === 'R') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
-    els.recompileBtn.click();
+  } else if (ev.key === 'r' || ev.key === 'R') {
+    void triggerRecompile();
+  } else if (ev.key === 'd' || ev.key === 'D') {
+    setDrawerOpen(els.diagDrawer.classList.contains('collapsed'));
+  } else if (ev.key === '+' || ev.key === '=') {
+    stepZoom(1);
+  } else if (ev.key === '-') {
+    stepZoom(-1);
+  } else if (ev.key === '0') {
+    setZoomSelectValue('fit-width', true);
+    storageSet('latex-preview-zoom', 'fit-width');
+    void applyZoomChange();
+  } else if (ev.key === '?') {
+    if (els.shortcutsDialog.open) {
+      els.shortcutsDialog.close();
+    } else {
+      els.shortcutsDialog.showModal();
+    }
   }
 });
 
+// Ensure Basecoat select reflects stored zoom after deferred init completes
+document.addEventListener('DOMContentLoaded', () => {
+  setZoomSelectValue(state.zoomMode, true);
+  applyTheme(getCurrentTheme());
+});
+
 if (!projectId) {
-  els.emptyTitle.textContent = 'Invalid Preview URL';
-  els.emptyMessage.textContent = 'Open the Hub to select an active LaTeX project.';
+  setEmptyState({
+    icon: ICON_ALERT,
+    title: 'Invalid Preview URL',
+    message: 'Open the Hub to select an active LaTeX project.',
+    showAction: false,
+  });
 } else {
   void loadProjectList();
   void syncFromStatus();

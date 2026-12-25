@@ -4,118 +4,150 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LaTeX Preview Hub</title>
+  <script>
+    (() => {
+      try {
+        const stored =
+          localStorage.getItem('latex-preview-theme') || localStorage.getItem('themeMode');
+        const prefersDark =
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        const isDark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/viewer/viewer.css" />
+  <script src="/assets/basecoat/basecoat.min.js" defer></script>
+  <script src="/assets/basecoat/toast.min.js" defer></script>
 </head>
 <body class="hub-body">
-  <header class="toolbar">
-    <div class="toolbar-group">
-      <span class="brand">LaTeX Preview</span>
-      <span class="muted" id="projectCount">0 projects</span>
+  <header class="hub-header">
+    <div class="hub-brand">
+      <div class="hub-logo" aria-hidden="true">
+        <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+          <path d="M10 9H8" />
+          <path d="M16 13H8" />
+          <path d="M16 17H8" />
+        </svg>
+      </div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-sm font-semibold tracking-tight m-0">LaTeX Preview</h1>
+        <span class="badge" data-variant="secondary" id="projectCount">0 projects</span>
+      </div>
     </div>
-    <div class="toolbar-group">
-      <button type="button" class="btn" id="refreshBtn" title="Refresh project list">Refresh</button>
-      <button type="button" class="btn" id="themeBtn" title="Toggle light/dark theme">Theme</button>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="input-group w-56 sm:w-64">
+        <span data-align="inline-start" aria-hidden="true">
+          <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </span>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Filter projects…"
+          aria-label="Filter projects"
+          autocomplete="off"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="btn"
+        data-variant="outline"
+        data-size="sm"
+        id="refreshBtn"
+        data-tooltip="Refresh project list"
+        data-side="bottom"
+      >
+        <svg id="refreshIcon" class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn"
+        data-variant="outline"
+        data-size="icon-sm"
+        id="themeBtn"
+        aria-label="Toggle Light/Dark Theme"
+        data-tooltip="Toggle theme"
+        data-side="bottom"
+        data-align="end"
+      >
+        <svg id="themeIconSun" class="size-4 hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+        <svg id="themeIconMoon" class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
     </div>
   </header>
 
-  <main class="hub-main">
-    <div id="hubGrid" class="hub-grid"></div>
-    <div id="hubEmpty" class="empty-state hidden">
-      <h2>No Active LaTeX Projects</h2>
-      <p>Run <code>latex_preview</code> from your AI client or MCP tool to compile a <code>.tex</code> file and start live previewing.</p>
+  <main class="hub-main scrollbar">
+    <div class="hub-container">
+      <div id="hubGrid" class="hub-grid"></div>
+
+      <div id="hubEmpty" class="empty empty-viewport hidden">
+        <figure aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+          </svg>
+        </figure>
+        <header>
+          <h2 id="hubEmptyTitle">No Active LaTeX Projects</h2>
+          <p id="hubEmptyMessage">
+            Run <code class="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">latex_preview</code> from your AI client or MCP tool to compile a <code class="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">.tex</code> file and start live previewing.
+          </p>
+        </header>
+        <footer>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" id="emptyRefreshBtn">
+            Check Again
+          </button>
+        </footer>
+      </div>
+
+      <div id="hubNoMatch" class="empty empty-viewport hidden">
+        <figure aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </figure>
+        <header>
+          <h2>No Matching Projects</h2>
+          <p>Try a different project name, path, or TeX engine filter.</p>
+        </header>
+        <footer>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" id="clearFilterBtn">
+            Clear Filter
+          </button>
+        </footer>
+      </div>
     </div>
   </main>
 
-  <script type="module">
-    const memoryStore = new Map();
-    function storageGet(key) {
-      try { return window.localStorage.getItem(key); } catch { return memoryStore.get(key) ?? null; }
-    }
-    function storageSet(key, value) {
-      try { window.localStorage.setItem(key, value); } catch { memoryStore.set(key, value); }
-    }
+  <ol id="toaster" class="toaster" role="list" aria-label="Notifications"></ol>
 
-    function applyTheme(theme) {
-      document.documentElement.dataset.theme = theme;
-      storageSet('latex-preview-theme', theme);
-    }
-
-    const savedTheme = storageGet('latex-preview-theme');
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
-
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
-    });
-
-    function escapeHtml(text) {
-      return String(text ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function statusClass(status) {
-      if (status === 'succeeded') return 'badge-ok';
-      if (status === 'failed') return 'badge-err';
-      if (status === 'compiling') return 'badge-busy';
-      return 'badge-idle';
-    }
-
-    async function loadProjects() {
-      const grid = document.getElementById('hubGrid');
-      const empty = document.getElementById('hubEmpty');
-      const countEl = document.getElementById('projectCount');
-
-      try {
-        const resp = await fetch('/api/projects', { cache: 'no-store' });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        const projects = Array.isArray(data.projects) ? data.projects : [];
-
-        countEl.textContent = projects.length === 1 ? '1 project' : `${projects.length} projects`;
-
-        if (projects.length === 0) {
-          grid.innerHTML = '';
-          empty.classList.remove('hidden');
-          return;
-        }
-
-        empty.classList.add('hidden');
-        grid.innerHTML = projects.map((p) => {
-          const pages = p.pageCount != null ? `${p.pageCount} pages` : 'No PDF yet';
-          const errs = p.totalErrors ? `${p.totalErrors} err` : '0 err';
-          const warns = p.totalWarnings ? `${p.totalWarnings} warn` : '0 warn';
-          const watchLabel = p.watchState === 'running' ? 'Watching' : p.watchState;
-          return `
-            <a class="hub-card" href="/p/${encodeURIComponent(p.projectId)}">
-              <div class="hub-card-head">
-                <strong class="hub-card-title">${escapeHtml(p.name)}</strong>
-                <span class="status-badge ${statusClass(p.status)}">${escapeHtml(p.status)}</span>
-              </div>
-              <div class="hub-card-path" title="${escapeHtml(p.rootTexPath)}">${escapeHtml(p.rootTexPath)}</div>
-              <div class="hub-card-meta">
-                <span>${escapeHtml(p.engine)}</span>
-                <span>${escapeHtml(pages)}</span>
-                <span>${escapeHtml(errs)} · ${escapeHtml(warns)}</span>
-                <span>${escapeHtml(watchLabel)}</span>
-                <span>${p.activeViewerCount || 0} viewer(s)</span>
-              </div>
-            </a>
-          `;
-        }).join('');
-      } catch (err) {
-        countEl.textContent = 'Connection error';
-        empty.classList.remove('hidden');
-        empty.querySelector('p').textContent = String(err);
-      }
-    }
-
-    document.getElementById('refreshBtn').addEventListener('click', loadProjects);
-    loadProjects();
-    setInterval(loadProjects, 4000);
-  </script>
+  <script type="module" src="/assets/viewer/hub.js"></script>
 </body>
 </html>

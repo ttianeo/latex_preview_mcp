@@ -1,0 +1,685 @@
+@import "tailwindcss";
+@import "basecoat-css/nova";
+
+@source "../viewer.html";
+@source "../hub.html";
+@source "../viewer.js";
+@source "../hub.js";
+
+:root {
+  --canvas-bg: oklch(0.955 0.002 260);
+  --compile-bg: #16803c;
+  --compile-hover: #136e33;
+  --compile-active: #0f5c2a;
+  --compile-fg: #ffffff;
+  --compile-divider: rgba(255, 255, 255, 0.22);
+
+  --status-ok-bg: oklch(0.95 0.045 152);
+  --status-ok-fg: oklch(0.39 0.12 152);
+  --status-warn-bg: oklch(0.955 0.065 82);
+  --status-warn-fg: oklch(0.47 0.13 65);
+  --status-err-bg: oklch(0.95 0.045 22);
+  --status-err-fg: oklch(0.48 0.19 25);
+  --status-busy-bg: oklch(0.945 0.04 252);
+  --status-busy-fg: oklch(0.45 0.16 255);
+
+  --shadow-page: 0 2px 12px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.07);
+  --diag-height: 220px;
+}
+
+.dark {
+  --canvas-bg: oklch(0.115 0.003 260);
+  --compile-bg: #1b8a45;
+  --compile-hover: #219e50;
+  --compile-active: #157439;
+  --compile-fg: #ffffff;
+  --compile-divider: rgba(0, 0, 0, 0.28);
+
+  --status-ok-bg: oklch(0.26 0.065 152);
+  --status-ok-fg: oklch(0.84 0.11 152);
+  --status-warn-bg: oklch(0.28 0.065 72);
+  --status-warn-fg: oklch(0.86 0.12 80);
+  --status-err-bg: oklch(0.27 0.08 24);
+  --status-err-fg: oklch(0.84 0.12 22);
+  --status-busy-bg: oklch(0.26 0.07 254);
+  --status-busy-fg: oklch(0.82 0.11 252);
+
+  --shadow-page: 0 8px 28px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   App Shells
+   ============================================================ */
+.viewer-body,
+.hub-body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* ============================================================
+   Viewer Top Toolbar
+   ============================================================ */
+.viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+  z-index: 30;
+}
+
+.toolbar-zone {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.toolbar-left {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.toolbar-center {
+  flex: 0 0 auto;
+}
+
+.toolbar-right {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+
+.toolbar-sep {
+  height: 1.125rem;
+  border-color: var(--border);
+  margin: 0 0.125rem;
+}
+
+/* Project Select */
+.project-select > button {
+  max-width: 13.5rem;
+  min-width: 7.5rem;
+}
+
+.project-select [data-popover] {
+  min-width: 14rem;
+  max-width: 22rem;
+  max-height: 18rem;
+}
+
+/* Page Jump inside Button Group */
+.page-jump-group {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  gap: 0.25rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .page-jump-group {
+  border-color: var(--input);
+  background: color-mix(in oklch, var(--input) 30%, transparent);
+}
+
+.page-jump-input {
+  width: 2.5rem;
+  height: 1.375rem;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.page-jump-input::-webkit-inner-spin-button,
+.page-jump-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.page-jump-input:hover {
+  background: var(--muted);
+}
+
+.page-jump-input:focus-visible {
+  background: var(--background);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+}
+
+.page-jump-sep {
+  color: var(--muted-foreground);
+  opacity: 0.65;
+  user-select: none;
+}
+
+.page-jump-total {
+  min-width: 1rem;
+  text-align: center;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+/* Zoom Select inside Button Group */
+.zoom-select > button {
+  min-width: 6.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-select [data-popover] {
+  min-width: 8.5rem;
+}
+
+/* Status Chip & Semantic Badges */
+.status-chip {
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-chip.status-busy {
+  color: var(--status-busy-fg);
+  background: var(--status-busy-bg);
+}
+
+.status-chip.status-err-text {
+  color: var(--status-err-fg);
+  background: var(--status-err-bg);
+}
+
+.status-chip.status-ok-clean {
+  color: var(--status-ok-fg);
+}
+
+.status-chip.status-ok-clean:hover {
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+
+.badge-status-ok {
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+
+.badge-status-warn {
+  background: var(--status-warn-bg);
+  color: var(--status-warn-fg);
+}
+
+.badge-status-err {
+  background: var(--status-err-bg);
+  color: var(--status-err-fg);
+}
+
+.badge-status-busy {
+  background: var(--status-busy-bg);
+  color: var(--status-busy-fg);
+}
+
+.badge-status-idle {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+/* Overleaf-inspired Split Compile CTA harmonized with Basecoat Nova */
+.btn-compile {
+  background: var(--compile-bg);
+  color: var(--compile-fg);
+  border-color: transparent;
+}
+
+.btn-compile:hover:not(:disabled) {
+  background: var(--compile-hover);
+  color: var(--compile-fg);
+}
+
+.btn-compile:active:not(:disabled),
+.btn-compile[aria-expanded="true"] {
+  background: var(--compile-active);
+  color: var(--compile-fg);
+}
+
+.btn-compile-toggle {
+  border-inline-start: 1px solid var(--compile-divider) !important;
+}
+
+.btn-compile-toggle > svg {
+  transition: transform 0.16s ease;
+}
+
+.btn-compile-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+/* Dropdown menu refinements */
+.actions-popover {
+  min-width: 14.5rem;
+}
+
+.menu-item-badge {
+  margin-inline-start: auto;
+}
+
+/* ============================================================
+   Connection Alert Banner
+   ============================================================ */
+.connection-banner {
+  flex: 0 0 auto;
+  padding: 0.375rem 0.75rem;
+  background: var(--status-warn-bg);
+  color: var(--status-warn-fg);
+  border-bottom: 1px solid color-mix(in oklch, var(--status-warn-fg) 22%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* ============================================================
+   PDF Viewport & Pages
+   ============================================================ */
+.viewport {
+  flex: 1 1 auto;
+  overflow: auto;
+  position: relative;
+  background: var(--canvas-bg);
+  padding: 1.25rem 1rem 2rem;
+  outline: none;
+}
+
+.pages-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 100%;
+}
+
+.page-slot {
+  position: relative;
+  background: #ffffff;
+  border-radius: 2px;
+  box-shadow: var(--shadow-page);
+  outline: 1px solid oklch(0 0 0 / 6%);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.page-slot canvas {
+  display: block;
+}
+
+.page-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  color: #6b7280;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.empty-viewport {
+  max-width: 28rem;
+  margin: 4.5rem auto;
+  background: var(--card);
+  border: 1px dashed var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* ============================================================
+   Resizable Bottom Diagnostics Drawer
+   ============================================================ */
+.diag-drawer {
+  flex: 0 0 auto;
+  height: var(--diag-height);
+  min-height: 8.5rem;
+  max-height: 65vh;
+  background: var(--background);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.dark .diag-drawer {
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.diag-drawer.collapsed {
+  display: none;
+}
+
+.diag-resizer {
+  flex: 0 0 auto;
+  height: 6px;
+  cursor: row-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.diag-resizer::after {
+  content: "";
+  width: 2.5rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--border);
+  transition: background-color 0.15s ease, width 0.15s ease;
+}
+
+.diag-resizer:hover,
+.diag-resizer.is-dragging {
+  background: color-mix(in oklch, var(--accent) 45%, transparent);
+}
+
+.diag-resizer:hover::after,
+.diag-resizer.is-dragging::after {
+  width: 3.5rem;
+  background: var(--muted-foreground);
+}
+
+.diag-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.diag-header-left,
+.diag-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.diag-tabs-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.diag-tablist {
+  height: 1.75rem !important;
+}
+
+.diag-tablist > [role="tab"] {
+  font-size: 0.75rem !important;
+  padding: 0.125rem 0.5rem !important;
+  gap: 0.375rem !important;
+}
+
+.diag-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.625rem 0.75rem;
+}
+
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.diag-card {
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  border-inline-start-width: 3px;
+  background: var(--card);
+  padding: 0.625rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.diag-card.diag-error {
+  border-inline-start-color: var(--destructive);
+}
+
+.diag-card.diag-warning {
+  border-inline-start-color: oklch(0.72 0.16 70);
+}
+
+.diag-card.diag-notice {
+  border-inline-start-color: var(--status-busy-fg);
+}
+
+.diag-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.diag-loc {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  padding: 0.125rem 0.4375rem;
+  border-radius: 0.375rem;
+  word-break: break-all;
+}
+
+.diag-msg {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--foreground);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diag-snippet-block {
+  margin-top: 0.125rem;
+  background: var(--muted);
+}
+
+.diag-snippet-block > pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  overflow-x: auto;
+}
+
+/* ============================================================
+   Hub Page
+   ============================================================ */
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.hub-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.hub-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  flex-shrink: 0;
+}
+
+.hub-main {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  background: var(--canvas-bg);
+  padding: 1.5rem 1.25rem 2.5rem;
+}
+
+.hub-container {
+  max-width: 72rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+
+.hub-card {
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.hub-card:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+}
+
+.dark .hub-card:hover {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+}
+
+.hub-card-path {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.watch-dot-live {
+  background: #22c55e;
+  box-shadow: 0 0 0 2px color-mix(in oklch, #22c55e 28%, transparent);
+}
+
+.watch-dot-paused {
+  background: var(--muted-foreground);
+  opacity: 0.55;
+}
+
+/* ============================================================
+   Shortcuts Dialog
+   ============================================================ */
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ============================================================
+   Responsive Refinements for Narrow IDE Panes
+   ============================================================ */
+@media (max-width: 720px) {
+  .viewer-toolbar {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+
+  .compile-label {
+    display: none;
+  }
+
+  .project-select > button {
+    max-width: 9.5rem;
+    min-width: 5.5rem;
+  }
+
+  .zoom-select > button {
+    min-width: 5.25rem;
+  }
+}
+
+/* Tooltip contrast & clean theme transitions */
+[data-tooltip]::before {
+  background-color: var(--foreground) !important;
+  color: var(--background) !important;
+  transition-property: opacity, scale, translate, visibility !important;
+}
+
+.hidden {
+  display: none !important;
+}

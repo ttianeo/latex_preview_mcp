@@ -488,6 +488,21 @@ describe('PreviewHttpServer, HTTP Range, CSRF & SSE', () => {
       headers: baseHeaders,
     });
     expect(traversal.statusCode).toBe(404);
+
+    const basecoatResp = await sendRawRequest({
+      port,
+      method: 'HEAD',
+      path: '/assets/basecoat/basecoat.min.js',
+      headers: baseHeaders,
+    });
+    expect(basecoatResp.statusCode).toBe(200);
+
+    const basecoatTraversal = await sendRawRequest({
+      port,
+      path: '/assets/basecoat/..%2Fpackage.json',
+      headers: baseHeaders,
+    });
+    expect(basecoatTraversal.statusCode).toBe(404);
   });
 
   it('tracks SSE activeViewerCount, pushes events, and closes cleanly without hanging', async () => {
