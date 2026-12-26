@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { homedir, platform, tmpdir } from 'node:os';
-import { basename, extname, isAbsolute, join, parse, relative, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 
 const IGNORED_SCAN_DIRS: ReadonlySet<string> = new Set([
   '.git',
@@ -40,7 +40,24 @@ export function normalizeCanonicalPath(inputPath: string): string {
   try {
     return realpathSync.native(resolved);
   } catch {
-    return resolved;
+    // Walk up to the nearest existing ancestor so symlinks (e.g. macOS /var -> /private/var)
+    // and 8.3 short paths (e.g. Windows RUNNER~1) are canonicalized even for non-existent paths.
+    const trailing: string[] = [];
+    let current = resolved;
+    while (true) {
+      const parent = dirname(current);
+      if (parent === current) {
+        return resolved;
+      }
+      trailing.push(basename(current));
+      current = parent;
+      try {
+        const canonicalAncestor = realpathSync.native(current);
+        return join(canonicalAncestor, ...trailing.reverse());
+      } catch {
+        // Keep walking up.
+      }
+    }
   }
 }
 
@@ -123,10 +140,15 @@ export function isSafeScanDirectory(dirPath: string): boolean {
   }
 
   const norm = normalizePathForComparison(canonical);
+  const normTmp = normalizePathForComparison(tmpdir());
   const blockedExact = new Set<string>([
     normalizePathForComparison(homedir()),
-    normalizePathForComparison(tmpdir()),
+    normTmp,
   ]);
+
+  if (blockedExact.has(norm)) {
+    return false;
+  }
 
   if (platform() === 'win32') {
     const winDir = process.env['SystemRoot'] || process.env['WINDIR'] || 'C:\\Windows';
@@ -143,9 +165,14 @@ export function isSafeScanDirectory(dirPath: string): boolean {
       return false;
     }
   } else {
-    for (const sysDir of ['/etc', '/usr', '/bin', '/sbin', '/var', '/proc', '/sys', '/dev']) {
-      if (norm === sysDir || isPathInside(sysDir, canonical)) {
-        return false;
+    // Allow subdirectories inside os.tmpdir() (e.g. macOS /var/folders/.../T/<proj>)
+    // while still blocking os.tmpdir() itself and system paths under /var.
+    const insideTmpSubdir = norm !== normTmp && isPathInside(normTmp, canonical);
+    if (!insideTmpSubdir) {
+      for (const sysDir of ['/etc', '/usr', '/bin', '/sbin', '/var', '/proc', '/sys', '/dev']) {
+        if (norm === sysDir || isPathInside(sysDir, canonical)) {
+          return false;
+        }
       }
     }
   }
