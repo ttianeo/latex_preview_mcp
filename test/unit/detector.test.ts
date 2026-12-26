@@ -63,9 +63,9 @@ describe('detectRootTex', () => {
     expect(res.reason).toContain('subfiles');
   });
 
-  it('walks up to 2 parent directories for Overleaf subfiles and stops at .git', () => {
+  it('walks up to 2 parent directories for subfiles and stops at .git', () => {
     const outer = makeTempDir();
-    const repo = join(outer, 'overleaf-clone');
+    const repo = join(outer, 'latex-repo');
     mkdirSync(join(repo, '.git'), { recursive: true });
     mkdirSync(join(repo, 'sections', 'nested'), { recursive: true });
 

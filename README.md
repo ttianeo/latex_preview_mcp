@@ -2,7 +2,7 @@
 
 # LaTeX Preview MCP
 
-**Local LaTeX compilation, live PDF.js loopback preview, and on-demand page image checks for MCP coding tools, keeping your Overleaf Git working tree clean.**
+**Local LaTeX compilation, live PDF.js loopback preview, and on-demand page image checks for MCP coding tools, keeping your Git working tree clean.**
 
 <p>
   <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
@@ -37,7 +37,7 @@
 
 ## Overview
 
-`latex_preview_mcp` is a standard Model Context Protocol (MCP) server over `stdio` for local LaTeX projects and cloned Overleaf repositories. It compiles documents with `latexmk` inside an isolated cache directory and watches source edits with `chokidar`. A loopback server on `127.0.0.1` serves an offline PDF.js previewer with Server-Sent Events (SSE) updates, and `pdftoppm` renders selected pages to lossless PNG when a model inspects visual layout.
+`latex_preview_mcp` is a standard Model Context Protocol (MCP) server over `stdio` for local LaTeX projects. It compiles documents with `latexmk` inside an isolated cache directory and watches source edits with `chokidar`. A loopback server on `127.0.0.1` serves an offline PDF.js previewer with Server-Sent Events (SSE) updates, and `pdftoppm` renders selected pages to lossless PNG when a model inspects visual layout.
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
 
 ## Features
 
-- **Overleaf multi-file resolution**: Pass a subfile such as `sections/method.tex` and the server resolves the root `.tex` file via `% !TEX root`, `\documentclass[...]{subfiles}`, or parent-directory lookup up to 2 levels (stopping at `.git`).
+- **Multi-file resolution**: Pass a subfile such as `sections/method.tex` and the server resolves the root `.tex` file via `% !TEX root`, `\documentclass[...]{subfiles}`, or parent-directory lookup up to 2 levels (stopping at `.git`).
 - **Engine selection**: Picks `xelatex`, `lualatex`, or `pdflatex` from explicit parameters, `% !TEX [TS-]program`, or source detection (`ctex`, `xeCJK`, `fontspec`, CJK characters, `luacode`, `\directlua`).
 - **Clean Git working tree**: Stores `work/`, immutable `artifacts/build-<buildId>.pdf` (retaining the latest 3 builds), and `renders/` under `${dataDir}/builds/<projectId>/`. Redirects `epstopdf-base` output into `work/` so `.pdf`, `.aux`, `.log`, and `*-eps-converted-to.pdf` never land in the project directory.
 - **Offline PDF.js viewer with SSE**: Bundles `pdfjs-dist` with a local Web Worker, CJK `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/`. Refreshes in-place on rebuild while preserving `(page, offsetRatio, scale)`, and keeps the last working PDF visible alongside a collapsible diagnostics drawer when a build fails.
@@ -190,7 +190,7 @@ Ready-to-copy client snippets and model instruction templates live in `templates
 
 Once connected, you can prompt your AI tool to work directly on your LaTeX repository.
 
-- **Edit and preview a cloned Overleaf paper**: *"Update the experimental setup table in `sections/experiments.tex`, compile the paper with `latex_preview`, and share the preview URL."*
+- **Edit and preview a paper**: *"Update the experimental setup table in `sections/experiments.tex`, compile the paper with `latex_preview`, and share the preview URL."*
 - **Diagnose and fix compilation errors**: *"The paper failed to compile after I added new citations. Check the diagnostics, fix the LaTeX errors, and verify a clean build."*
 - **Inspect complex layout visually**: *"Render pages 3 and 4 with `latex_render_page_image` and check whether Table 2 or the multi-line equation overflows the column margin."*
 - **Preview inside your IDE**: Copy the returned `http://127.0.0.1:<port>/p/<projectId>` link into VS Code Simple Browser (or your browser). Subsequent edits recompile automatically and refresh in-place without losing scroll position.
@@ -318,7 +318,7 @@ Example passing CLI flags in `mcpServers`:
 <details>
 <summary><strong>Where is the compiled PDF stored, and why is my repository still clean?</strong></summary>
 
-All intermediate files and PDFs are written under `${dataDir}/builds/<projectId>/{work,artifacts,renders}/` so `git status` in cloned Overleaf repositories stays clean. Open the **Recompile** dropdown menu in the preview toolbar and select **Download PDF**, or fetch the `pdfUrl` returned by `latex_preview`, whenever you need a copy of the PDF.
+All intermediate files and PDFs are written under `${dataDir}/builds/<projectId>/{work,artifacts,renders}/` so `git status` in your repository stays clean. Open the **Recompile** dropdown menu in the preview toolbar and select **Download PDF**, or fetch the `pdfUrl` returned by `latex_preview`, whenever you need a copy of the PDF.
 
 </details>
 

@@ -207,8 +207,8 @@ export async function runLatexmkCompile(
   const rawFilename = basename(rootTexPath);
   const safeFilename = rawFilename.startsWith('-') ? `./${rawFilename}` : rawFilename;
 
-  // Redirect epstopdf-base converted outputs inside isolated workDir so Overleaf
-  // Git working trees stay clean and chokidar never loops on *-eps-converted-to.pdf.
+  // Redirect epstopdf-base converted outputs inside isolated workDir so Git
+  // working trees stay clean and chokidar never loops on *-eps-converted-to.pdf.
   // pdftex.def loads epstopdf-base directly (not epstopdf), which configures outdir via \epstopdfsetup.
   const epstopdfPretex = `\\AddToHook{package/epstopdf-base/after}{\\epstopdfsetup{outdir=${forwardWorkDir}/}}`;
 

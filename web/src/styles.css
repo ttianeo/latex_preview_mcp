@@ -267,7 +267,7 @@ body {
   color: var(--muted-foreground);
 }
 
-/* Overleaf-inspired Split Compile CTA harmonized with Basecoat Nova */
+/* Split Compile CTA harmonized with Basecoat Nova */
 .btn-compile {
   background: var(--compile-bg);
   color: var(--compile-fg);

@@ -31,7 +31,7 @@ function listRelativeFiles(rootDir: string): string[] {
   return results.sort();
 }
 
-describe('E2E: Overleaf multi-file project compilation', () => {
+describe('E2E: multi-file project compilation', () => {
   const tempDirs: string[] = [];
   let buildManager: BuildManager | null = null;
 
@@ -48,12 +48,12 @@ describe('E2E: Overleaf multi-file project compilation', () => {
   it(
     'resolves subfile to main.tex, converts EPS under restricted shell-escape, converges BibTeX, emits -norc notice, and keeps source tree 100% clean',
     async () => {
-      const baseTmp = mkdtempSync(join(tmpdir(), 'latex-e2e-overleaf-'));
+      const baseTmp = mkdtempSync(join(tmpdir(), 'latex-e2e-multifile-'));
       tempDirs.push(baseTmp);
 
-      const projDir = join(baseTmp, 'overleaf-clone');
+      const projDir = join(baseTmp, 'latex-project');
       const dataDir = join(baseTmp, 'cache');
-      const fixtureDir = resolve('test/fixtures/overleaf-project');
+      const fixtureDir = resolve('test/fixtures/multifile-project');
       cpSync(fixtureDir, projDir, { recursive: true });
 
       const filesBefore = listRelativeFiles(projDir);
@@ -105,7 +105,7 @@ describe('E2E: Overleaf multi-file project compilation', () => {
       );
       expect(undefCiteWarnings).toHaveLength(0);
 
-      // CRITICAL: Overleaf source directory must have ZERO newly created files
+      // CRITICAL: source directory must have ZERO newly created files
       const filesAfter = listRelativeFiles(projDir);
       expect(filesAfter).toEqual(filesBefore);
     },

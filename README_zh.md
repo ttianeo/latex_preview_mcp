@@ -2,7 +2,7 @@
 
 # LaTeX Preview MCP
 
-**面向 MCP 编程客户端的本地 LaTeX 编译、离线 PDF.js 实时预览与按需页面图像核验服务，保持 Overleaf Git 工作区整洁。**
+**面向 MCP 编程客户端的本地 LaTeX 编译、离线 PDF.js 实时预览与按需页面图像核验服务，保持 Git 工作区整洁。**
 
 <p>
   <a href="https://www.npmjs.com/package/@tianeo/latex-preview-mcp"><img src="https://img.shields.io/npm/v/%40tianeo%2Flatex-preview-mcp?logo=npm&color=CB3837" alt="npm version" /></a>
@@ -37,7 +37,7 @@
 
 ## 简介
 
-`latex_preview_mcp` 是基于标准 `stdio` 的 Model Context Protocol（MCP）服务，适用于本地 LaTeX 项目与克隆自 Overleaf 的 Git 仓库。服务在隔离缓存目录内通过 `latexmk` 执行编译，使用 `chokidar` 监听源码修改，在 `127.0.0.1` 提供带 Server-Sent Events（SSE）实时刷新的离线 PDF.js 预览器，并支持在需要核验版面时通过 `pdftoppm` 将指定页渲染为无损 PNG 返回给多模态模型。
+`latex_preview_mcp` 是基于标准 `stdio` 的 Model Context Protocol（MCP）服务，适用于本地 LaTeX 项目。服务在隔离缓存目录内通过 `latexmk` 执行编译，使用 `chokidar` 监听源码修改，在 `127.0.0.1` 提供带 Server-Sent Events（SSE）实时刷新的离线 PDF.js 预览器，并支持在需要核验版面时通过 `pdftoppm` 将指定页渲染为无损 PNG 返回给多模态模型。
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
 
 ## 主要特性
 
-- **Overleaf 多文件主文档识别**：传入 `sections/method.tex` 等子文件时，按 `% !TEX root`、`\documentclass[...]{subfiles}` 或向上最多 2 层父目录查找（遇 `.git` 停止）自动定位主文档。
+- **多文件主文档识别**：传入 `sections/method.tex` 等子文件时，按 `% !TEX root`、`\documentclass[...]{subfiles}` 或向上最多 2 层父目录查找（遇 `.git` 停止）自动定位主文档。
 - **编译引擎选择**：按显式参数、`% !TEX [TS-]program` 注释与源码特征（`ctex`、`xeCJK`、`fontspec`、CJK 字符、`luacode`、`\directlua`）选用 `xelatex`、`lualatex` 或 `pdflatex`。
 - **保持 Git 工作区整洁**：编译中间文件 `work/`、不可变产物 `artifacts/build-<buildId>.pdf`（保留最近 3 份）与页面渲染缓存 `renders/` 均存放于 `${dataDir}/builds/<projectId>/`。`epstopdf-base` 输出同步重定向至 `work/`，源码目录不产生 `.pdf`、`.aux`、`.log` 或 `*-eps-converted-to.pdf`。
 - **离线 PDF.js 实时预览**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/`、`standard_fonts/`、`wasm/` 与 `iccs/`。重编完成后通过 SSE 原地刷新并保持 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中显示结构化诊断。
@@ -190,7 +190,7 @@ args = ["-y", "@tianeo/latex-preview-mcp"]
 
 接入完成后，可以直接向 AI 客户端发出指令。
 
-- **编辑并预览本地 Overleaf 论文**：*"更新 `sections/experiments.tex` 中的实验设置表格，用 `latex_preview` 编译并返回预览地址。"*
+- **编辑并预览本地论文**：*"更新 `sections/experiments.tex` 中的实验设置表格，用 `latex_preview` 编译并返回预览地址。"*
 - **根据诊断修复编译报错**：*"新增参考文献后编译报错了，请查看诊断信息、修复 LaTeX 错误并重新编译确认通过。"*
 - **视觉检查复杂公式与表格排版**：*"调用 `latex_render_page_image` 渲染第 3 页和第 4 页，检查 Table 2 与多行公式是否超出栏宽。"*
 - **在 IDE 内嵌预览**：将返回的 `http://127.0.0.1:<port>/p/<projectId>` 粘贴到 VS Code Simple Browser 或浏览器中打开。后续保存修改会自动重编并原地刷新，保持当前阅读位置。
@@ -318,7 +318,7 @@ CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=
 <details>
 <summary><strong>编译后的 PDF 存放在哪里？为什么项目目录里看不到产物？</strong></summary>
 
-所有编译中间文件与 PDF 均保存在隔离目录 `${dataDir}/builds/<projectId>/{work,artifacts,renders}/`，以保证克隆的 Overleaf Git 仓库 `git status` 干净。如需导出 PDF，可在预览页工具栏点击 **Recompile** 右侧下拉菜单中的 **Download PDF**，或直接访问 `latex_preview` 返回的 `pdfUrl`。
+所有编译中间文件与 PDF 均保存在隔离目录 `${dataDir}/builds/<projectId>/{work,artifacts,renders}/`，以保证 Git 仓库 `git status` 干净。如需导出 PDF，可在预览页工具栏点击 **Recompile** 右侧下拉菜单中的 **Download PDF**，或直接访问 `latex_preview` 返回的 `pdfUrl`。
 
 </details>
 
