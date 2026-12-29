@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13" />
   <img src="https://img.shields.io/badge/MCP-stdio-4A90E2" alt="MCP stdio" />
   <img src="https://img.shields.io/badge/Viewer-PDF.js%20%2B%20SSE-E34F26" alt="Viewer PDF.js + SSE" />
-  <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-blue" alt="License MITNC-1.0" /></a>
+  <a href="https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-blue" alt="License MITNC-1.1" /></a>
 </p>
 
 <p>
@@ -352,4 +352,4 @@ The default `--open-browser=never` returns `http://127.0.0.1:<port>/p/<projectId
 
 ## License
 
-Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)**. See [LICENSE](https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE) for the full text and [the-shop/mitnc](https://github.com/the-shop/mitnc) for upstream details.
+Licensed under the **MIT + No Capture License (`MITNC-1.1`)**. See [LICENSE](https://github.com/ttianeo/latex_preview_mcp/blob/main/LICENSE) for the full text and [the-shop/mitnc](https://github.com/the-shop/mitnc) for upstream details.
