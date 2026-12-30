@@ -64,13 +64,14 @@ async function probeBinary(
 }
 
 export async function probeToolchain(logger?: Logger): Promise<ToolchainInfo> {
-  const [latexmk, xelatex, pdflatex, lualatex, pdfinfo, pdftoppm] = await Promise.all([
+  const [latexmk, xelatex, pdflatex, lualatex, pdfinfo, pdftoppm, kpsewhich] = await Promise.all([
     probeBinary('latexmk', ['-v']),
     probeBinary('xelatex', ['--version']),
     probeBinary('pdflatex', ['--version']),
     probeBinary('lualatex', ['--version']),
     probeBinary('pdfinfo', ['-v']),
     probeBinary('pdftoppm', ['-v']),
+    probeBinary('kpsewhich', ['--version']),
   ]);
 
   const engines: Record<LatexEngine, ToolBinaryInfo> = {
@@ -84,6 +85,7 @@ export async function probeToolchain(logger?: Logger): Promise<ToolchainInfo> {
     engines,
     pdfinfo,
     pdftoppm,
+    kpsewhich,
   };
 
   logger?.info('Probed local LaTeX toolchain', {
@@ -93,6 +95,7 @@ export async function probeToolchain(logger?: Logger): Promise<ToolchainInfo> {
     lualatex: lualatex.available,
     pdfinfo: pdfinfo.available,
     pdftoppm: pdftoppm.available,
+    kpsewhich: kpsewhich.available,
   });
 
   return info;

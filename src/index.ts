@@ -3,6 +3,11 @@ import './bootstrap-stdio.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import packageJson from '../package.json' with { type: 'json' };
 import { BuildManager } from './build/build-manager.js';
+import {
+  checkLatexEnvironment,
+  formatEnvironmentReportText,
+  formatStartupToolchainWarnings,
+} from './compiler/environment.js';
 import { PageRenderer } from './compiler/page-renderer.js';
 import { probeToolchain } from './compiler/toolchain.js';
 import { detectCliMetaAction, formatCliHelp, loadConfig } from './config.js';
@@ -21,6 +26,14 @@ async function main(): Promise<void> {
     process.stdout.write(formatCliHelp(packageJson.version));
     return;
   }
+  if (metaAction === 'check-env') {
+    const result = await checkLatexEnvironment();
+    process.stdout.write(`${formatEnvironmentReportText(result, result.platform)}\n`);
+    if (result.status === 'missing_required') {
+      process.exitCode = 1;
+    }
+    return;
+  }
 
   const config = loadConfig();
   const logger = createLogger({
@@ -30,6 +43,9 @@ async function main(): Promise<void> {
   });
 
   const toolchain = await probeToolchain(logger.child('toolchain'));
+  for (const warning of formatStartupToolchainWarnings(toolchain)) {
+    logger.warn(warning);
+  }
   const buildManager = new BuildManager(config, toolchain, logger.child('build'));
   const pageRenderer = new PageRenderer(buildManager, config, toolchain, logger.child('render'));
   const httpServer = new PreviewHttpServer({

@@ -59,13 +59,15 @@ describe('config CLI & environment parsing', () => {
     expect(() => loadConfig(['--port'], {})).toThrow(/Missing value for CLI option --port/);
   });
 
-  it('detects --help/-h and --version/-v without misinterpreting option values', () => {
+  it('detects --help/-h, --version/-v, and --check-env without misinterpreting option values', () => {
     expect(detectCliMetaAction(['--help'])).toBe('help');
     expect(detectCliMetaAction(['-h'])).toBe('help');
     expect(detectCliMetaAction(['--version'])).toBe('version');
     expect(detectCliMetaAction(['-v'])).toBe('version');
+    expect(detectCliMetaAction(['--check-env'])).toBe('check-env');
     expect(detectCliMetaAction(['--port', '3123', '--help'])).toBe('help');
     expect(detectCliMetaAction(['--data-dir', '-v'])).toBeNull();
+    expect(detectCliMetaAction(['--data-dir', '--check-env'])).toBeNull();
     expect(detectCliMetaAction(['--', '--version'])).toBeNull();
     expect(detectCliMetaAction(['--port=3123'])).toBeNull();
   });
@@ -75,6 +77,7 @@ describe('config CLI & environment parsing', () => {
     expect(help).toContain('latex-preview-mcp v0.1.2');
     expect(help).toContain('--port <number>');
     expect(help).toContain('--shell-escape-mode=<mode>');
+    expect(help).toContain('--check-env');
     expect(help).toContain('--version');
     expect(help).toContain('--help');
   });

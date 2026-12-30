@@ -55,6 +55,7 @@ flowchart LR
 - **离线 PDF.js 实时预览**：本地打包 `pdfjs-dist`、Web Worker、离线中文 `cmaps/`、`standard_fonts/`、`wasm/` 与 `iccs/`。重编完成后通过 SSE 原地刷新并保持 `(page, offsetRatio, scale)` 状态，编译失败时保留上一版可用 PDF 并在可折叠抽屉中显示结构化诊断。
 - **监听防抖与 4 路编译合并**：基于 `chokidar` v6（默认防抖 `400ms`、最大等待 `2000ms`）与 `snapshotHash` 校验，合并防抖定时器、缓存命中、在途一致编译与过期补编。
 - **按需 PNG 页面图像核验**：提供 `latex_render_page_image`，调用 `pdftoppm` 返回无损 PNG `ImageContent`，供多模态模型检查公式、表格、插图与排版溢出。
+- **一键环境与宏包体检**：提供 `latex_check_environment` 工具与 `--check-env` CLI 参数，一键检查 `latexmk`、`xelatex`/`pdflatex`/`lualatex`、`pdftoppm`、`pdfinfo`、`kpsewhich` 及常见或项目引用的 LaTeX 宏包，并输出针对 Windows / macOS / Linux 的修复命令。
 
 ## 环境要求
 
@@ -206,6 +207,7 @@ args = ["-y", "@tianeo/latex-preview-mcp"]
 | `latex_get_diagnostics` | 不触发编译，读取最新结构化错误、警告、提示及可选日志尾部。 |
 | `latex_watch_control` | 列出活跃项目，或执行监听的启动、暂停、停止与防抖节流参数调整。 |
 | `latex_clean` | 清理隔离目录 `work/` 中的辅助文件，递增 `cleanGeneration`，并可选择立即重编。 |
+| `latex_check_environment` | 一键检查 `latexmk`、`xelatex`/`pdflatex`/`lualatex`、`pdftoppm`、`pdfinfo`、`kpsewhich` 及常见/项目宏包，输出 Windows / macOS / Linux 修复指引。 |
 
 <details>
 <summary><strong>工具参数与默认值详情</strong></summary>
@@ -262,6 +264,16 @@ args = ["-y", "@tianeo/latex-preview-mcp"]
 | `filePath` | `string` | - | 未传 `projectId` 时指定的 `.tex` 文件路径。 |
 | `recompile` | `boolean` | `false` | 清理完成后是否立即执行一次全新编译。 |
 
+#### `latex_check_environment`
+
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `filePath` | `string` | - | 可选 `.tex` 文件路径，额外扫描并检查该项目引用的外部宏包与文档类。 |
+| `projectId` | `string` | - | 可选已注册 `projectId`，额外检查该项目主文档依赖的宏包。 |
+| `packages` | `string[]`（最多 50 项） | - | 额外通过 `kpsewhich` 检查的宏包或文档类名（如 `["siunitx", "IEEEtran.cls"]`）。 |
+| `includeCommonPackages` | `boolean` | `true` | 是否包含内置常见 LaTeX 宏包检查清单。 |
+| `platform` | `'auto' \| 'windows' \| 'macos' \| 'linux' \| 'all'` | `'auto'` | 文本修复指引的目标平台（`structuredContent` 始终包含 Windows / macOS / Linux 三平台）。 |
+
 </details>
 
 ### 资源（Resources）
@@ -294,6 +306,7 @@ CLI 参数优先级高于环境变量，同时支持 `--flag value` 与 `--flag=
 | `--max-wait-ms <ms>` | `LATEX_PREVIEW_MAX_WAIT_MS` | `2000` | `100..30000` | 连续编辑期间强制触发重编的最大等待时间（毫秒）。 |
 | `--compile-timeout-ms <ms>` | `LATEX_PREVIEW_COMPILE_TIMEOUT_MS` | `60000` | `5000..300000` | 单次编译超时上限（毫秒）。 |
 | `--debug` | `LATEX_PREVIEW_DEBUG` | `false` | 布尔值 | 输出详细日志至 `stderr` 与 `${dataDir}/logs/server.log`。 |
+| `--check-env` | - | - | 动作参数 | 一键检查本地 TeX / Poppler 工具链与常见宏包并输出系统修复命令后退出。 |
 
 在 `mcpServers` 中传递 CLI 参数示例：
 

@@ -55,6 +55,7 @@ flowchart LR
 - **Offline PDF.js viewer with SSE**: Bundles `pdfjs-dist` with a local Web Worker, CJK `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/`. Refreshes in-place on rebuild while preserving `(page, offsetRatio, scale)`, and keeps the last working PDF visible alongside a collapsible diagnostics drawer when a build fails.
 - **Debounced watching and 4-way build coalescing**: Uses `chokidar` v6 (`400ms` debounce, `2000ms` max wait) and `snapshotHash` checks to coalesce debounce timers, fresh cache hits, in-flight matching builds, and stale in-flight follow-ups.
 - **On-demand PNG page inspection**: Exposes `latex_render_page_image` using `pdftoppm` to return lossless PNG `ImageContent` so multimodal models can check formulas, tables, figures, and page overflow.
+- **One-click environment diagnostics**: Exposes `latex_check_environment` (and CLI `--check-env`) to inspect `latexmk`, `xelatex`/`pdflatex`/`lualatex`, `pdftoppm`, `pdfinfo`, `kpsewhich`, and common or project-used LaTeX packages with tailored Windows, macOS, and Linux repair commands.
 
 ## Prerequisites
 
@@ -206,6 +207,7 @@ Once connected, you can prompt your AI tool to work directly on your LaTeX repos
 | `latex_get_diagnostics` | Read the latest structured errors, warnings, notices, and optional raw log tail without recompiling. |
 | `latex_watch_control` | List active projects or start, pause, stop, and tune file-watcher debounce and throttle timings. |
 | `latex_clean` | Clear auxiliary files in the isolated `work/` directory, increment `cleanGeneration`, and optionally recompile. |
+| `latex_check_environment` | Check `latexmk`, `xelatex`/`pdflatex`/`lualatex`, `pdftoppm`, `pdfinfo`, `kpsewhich`, and common/project LaTeX packages with Windows, macOS, and Linux repair instructions. |
 
 <details>
 <summary><strong>Tool Parameters and Defaults</strong></summary>
@@ -262,6 +264,16 @@ Pages larger than `2 MiB` are downscaled once (`min(dpi, 120)` and `-scale-to 16
 | `filePath` | `string` | - | Target `.tex` file path when `projectId` is omitted. |
 | `recompile` | `boolean` | `false` | Run a fresh compile immediately after cleaning. |
 
+#### `latex_check_environment`
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `filePath` | `string` | - | Optional `.tex` file path to also scan and check external packages/classes used by the project. |
+| `projectId` | `string` | - | Optional registered `projectId` whose root `.tex` dependencies should also be checked. |
+| `packages` | `string[]` (max 50) | - | Additional package or class names (e.g. `["siunitx", "IEEEtran.cls"]`) to probe via `kpsewhich`. |
+| `includeCommonPackages` | `boolean` | `true` | Include the built-in common LaTeX package checklist. |
+| `platform` | `'auto' \| 'windows' \| 'macos' \| 'linux' \| 'all'` | `'auto'` | Target platform for text repair guidance (`structuredContent` always includes Windows, macOS, and Linux). |
+
 </details>
 
 ### Resources
@@ -294,6 +306,7 @@ CLI flags take precedence over environment variables. Both `--flag value` and `-
 | `--max-wait-ms <ms>` | `LATEX_PREVIEW_MAX_WAIT_MS` | `2000` | `100..30000` | Maximum wait before forcing a debounced rebuild during continuous edits. |
 | `--compile-timeout-ms <ms>` | `LATEX_PREVIEW_COMPILE_TIMEOUT_MS` | `60000` | `5000..300000` | Per-build compilation timeout in milliseconds. |
 | `--debug` | `LATEX_PREVIEW_DEBUG` | `false` | boolean | Enable verbose logging to `stderr` and `${dataDir}/logs/server.log`. |
+| `--check-env` | - | - | action flag | Check local TeX/Poppler tools and common LaTeX packages, print OS repair commands, and exit. |
 
 Example passing CLI flags in `mcpServers`:
 

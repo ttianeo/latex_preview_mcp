@@ -27,6 +27,69 @@ export interface ToolchainInfo {
   engines: Record<LatexEngine, ToolBinaryInfo>;
   pdfinfo: ToolBinaryInfo;
   pdftoppm: ToolBinaryInfo;
+  kpsewhich?: ToolBinaryInfo;
+}
+
+export type TargetPlatform = 'windows' | 'macos' | 'linux';
+export type TexDistribution = 'texlive' | 'miktex' | 'unknown';
+export type PackageCategory =
+  | 'core'
+  | 'graphics'
+  | 'bibliography'
+  | 'code'
+  | 'cjk'
+  | 'project'
+  | 'custom';
+
+export interface PackageCheckEntry {
+  name: string;
+  file: string;
+  tlmgrPackage: string;
+  category: PackageCategory;
+  available: boolean;
+  path?: string;
+  description?: string;
+}
+
+export interface PlatformRemediation {
+  platform: TargetPlatform;
+  summary: string;
+  commands: string[];
+  notes: string[];
+}
+
+export interface EnvironmentIssue {
+  id: string;
+  severity: 'error' | 'warning';
+  component: string;
+  message: string;
+  remediation: Record<TargetPlatform, string[]>;
+}
+
+export type EnvironmentCheckStatus = 'ready' | 'degraded' | 'missing_required';
+
+export interface EnvironmentCheckResult {
+  status: EnvironmentCheckStatus;
+  platform: TargetPlatform;
+  nodeVersion: string;
+  distribution: TexDistribution;
+  toolchain: ToolchainInfo;
+  packages: {
+    checked: boolean;
+    kpsewhichAvailable: boolean;
+    totalChecked: number;
+    availableCount: number;
+    missingCount: number;
+    missingCoreCount: number;
+    items: PackageCheckEntry[];
+    projectRootTexPath?: string;
+    projectPackages?: string[];
+  };
+  issues: EnvironmentIssue[];
+  remediation: {
+    currentPlatform: TargetPlatform;
+    byPlatform: Record<TargetPlatform, PlatformRemediation>;
+  };
 }
 
 export type DiagnosticSeverity = 'error' | 'warning';
@@ -218,6 +281,7 @@ export interface RenderPageResult {
 
 export interface BuildManagerInterface {
   getToolchain(): ToolchainInfo;
+  updateToolchain?(toolchain: ToolchainInfo): void;
   registerProject(filePath: string, opts?: RegisterProjectOptions): Promise<ProjectState>;
   resolveProject(ref: { projectId?: string; filePath?: string }): ProjectState | null;
   listProjects(): ProjectSummary[];

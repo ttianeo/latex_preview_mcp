@@ -12,6 +12,7 @@ import type {
 } from '../types.js';
 import type { Logger } from '../utils/logger.js';
 import { runProcess } from '../utils/process.js';
+import { detectTexDistribution, formatMissingBinaryHint } from './environment.js';
 
 const MAX_PAGES_PER_CALL = 4;
 const MIN_DPI = 72;
@@ -51,9 +52,10 @@ export class PageRenderer implements PageRendererInterface {
   ) {}
 
   async renderPages(projectId: string, opts: RenderPageOptions = {}): Promise<RenderPageResult> {
-    if (!this.toolchain.pdftoppm.available) {
+    const toolchain = this.buildManager.getToolchain() ?? this.toolchain;
+    if (!toolchain.pdftoppm.available) {
       throw new Error(
-        'pdftoppm is not installed or not found on PATH. Install Poppler or TeX Live to enable latex_render_page_image.',
+        `pdftoppm is not installed or not found on PATH (required for latex_render_page_image). ${formatMissingBinaryHint('pdftoppm', undefined, detectTexDistribution(toolchain))}`,
       );
     }
 

@@ -145,7 +145,7 @@ describe('E2E: Compiled dist/index.js over MCP stdio transport', () => {
   });
 
   it(
-    'keeps stdout 100% pure JSON-RPC, serves all 5 tools/resources/prompts, renders PDF & PNG, and exits cleanly on stdin EOF',
+    'keeps stdout 100% pure JSON-RPC, serves all 6 tools/resources/prompts, renders PDF & PNG, and exits cleanly on stdin EOF',
     async () => {
       const distEntry = resolve('dist/index.js');
       expect(existsSync(distEntry)).toBe(true);
@@ -186,12 +186,37 @@ describe('E2E: Compiled dist/index.js over MCP stdio transport', () => {
       const tools = (toolsResp.result?.['tools'] as Array<{ name: string }>) ?? [];
       const toolNames = tools.map((t) => t.name).sort();
       expect(toolNames).toEqual([
+        'latex_check_environment',
         'latex_clean',
         'latex_get_diagnostics',
         'latex_preview',
         'latex_render_page_image',
         'latex_watch_control',
       ]);
+
+      // 2b) tools/call latex_check_environment
+      const envResp = await client.request(
+        'tools/call',
+        {
+          name: 'latex_check_environment',
+          arguments: { filePath: texPath, platform: 'all' },
+        },
+        30_000,
+      );
+      expect(envResp.error).toBeUndefined();
+      const envResult = envResp.result as {
+        isError?: boolean;
+        content: Array<{ type: string; text?: string }>;
+        structuredContent?: Record<string, unknown>;
+      };
+      expect(envResult.isError).toBeFalsy();
+      expect(['ready', 'degraded']).toContain(envResult.structuredContent?.['status']);
+      const remediation = envResult.structuredContent?.['remediation'] as {
+        byPlatform?: Record<string, unknown>;
+      };
+      expect(remediation?.byPlatform?.['windows']).toBeDefined();
+      expect(remediation?.byPlatform?.['macos']).toBeDefined();
+      expect(remediation?.byPlatform?.['linux']).toBeDefined();
 
       // 3) resources/list & resources/templates/list
       const resResp = await client.request('resources/list');

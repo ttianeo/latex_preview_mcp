@@ -99,7 +99,7 @@ export class BuildManager implements BuildManagerInterface {
 
   constructor(
     private readonly config: ServerConfig,
-    private readonly toolchain: ToolchainInfo,
+    private toolchain: ToolchainInfo,
     private readonly logger: Logger,
     deps: BuildManagerDeps = {},
   ) {
@@ -112,6 +112,10 @@ export class BuildManager implements BuildManagerInterface {
 
   getToolchain(): ToolchainInfo {
     return this.toolchain;
+  }
+
+  updateToolchain(toolchain: ToolchainInfo): void {
+    this.toolchain = toolchain;
   }
 
   async registerProject(
@@ -253,7 +257,7 @@ export class BuildManager implements BuildManagerInterface {
     }
 
     while (true) {
-      const { engine, snapshotHash } = this.computeSnapshotForProject(project);
+      const { engine, engineWarnings, snapshotHash } = this.computeSnapshotForProject(project);
 
       // 2A. Fresh Cache Hit (IDLE & identical snapshot & !force).
       if (
@@ -301,7 +305,7 @@ export class BuildManager implements BuildManagerInterface {
       }
 
       // 2D. Dirty / Unbuilt: start a new build immediately.
-      return this.startBuild(project, engine, snapshotHash, trigger);
+      return this.startBuild(project, engine, snapshotHash, trigger, engineWarnings);
     }
   }
 
@@ -539,7 +543,7 @@ export class BuildManager implements BuildManagerInterface {
     }
 
     // Pre-spawn echo guard: skip if disk snapshot matches active or last completed build.
-    const { engine, snapshotHash } = this.computeSnapshotForProject(project);
+    const { engine, engineWarnings, snapshotHash } = this.computeSnapshotForProject(project);
     if (
       snapshotHash === project.lastCompletedSnapshotHash ||
       (project.activeBuild && project.activeBuild.snapshotHash === snapshotHash)
@@ -556,7 +560,7 @@ export class BuildManager implements BuildManagerInterface {
     }
 
     try {
-      await this.startBuild(project, engine, snapshotHash, 'watch');
+      await this.startBuild(project, engine, snapshotHash, 'watch', engineWarnings);
     } catch (err) {
       this.logger.error('Watcher-triggered build threw unexpectedly', {
         projectId: project.projectId,
@@ -596,6 +600,7 @@ export class BuildManager implements BuildManagerInterface {
     engine: LatexEngine,
     snapshotHash: string,
     trigger: BuildTrigger,
+    extraNotices: readonly string[] = [],
   ): Promise<BuildResult> {
     const buildId = project.nextBuildId;
     project.nextBuildId += 1;
@@ -641,6 +646,7 @@ export class BuildManager implements BuildManagerInterface {
 
         const completedAt = new Date().toISOString();
         const status: 'succeeded' | 'failed' = output.succeeded ? 'succeeded' : 'failed';
+        const mergedNotices = Array.from(new Set([...extraNotices, ...output.notices]));
 
         const result: BuildResult = {
           projectId: project.projectId,
@@ -656,7 +662,7 @@ export class BuildManager implements BuildManagerInterface {
           diagnostics: output.diagnostics,
           totalErrors: output.totalErrors,
           totalWarnings: output.totalWarnings,
-          notices: output.notices,
+          notices: mergedNotices,
           reusedBuild: false,
           coalesced: false,
           logPath: output.logPath,
@@ -669,7 +675,7 @@ export class BuildManager implements BuildManagerInterface {
         project.lastDiagnostics = output.diagnostics;
         project.totalErrors = output.totalErrors;
         project.totalWarnings = output.totalWarnings;
-        project.notices = output.notices;
+        project.notices = mergedNotices;
         project.lastBuildDurationMs = output.durationMs;
         project.lastBuildAt = completedAt;
         project.logPath = output.logPath;

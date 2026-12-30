@@ -10,6 +10,12 @@ import type {
 import type { Logger } from '../utils/logger.js';
 import { toForwardSlashes } from '../utils/paths.js';
 import { runProcess } from '../utils/process.js';
+import {
+  detectTexDistribution,
+  extractMissingTexFiles,
+  formatMissingBinaryHint,
+  formatMissingPackageHint,
+} from './environment.js';
 import { parseLatexLogs } from './log-parser.js';
 
 export interface LatexmkCompileOptions {
@@ -178,6 +184,7 @@ export async function runLatexmkCompile(
   const logPath = join(workDir, 'preview.log');
   const blgPath = join(workDir, 'preview.blg');
   const workPdfPath = join(workDir, 'preview.pdf');
+  const distribution = detectTexDistribution(toolchain);
 
   if (!toolchain.latexmk.available) {
     return {
@@ -189,7 +196,30 @@ export async function runLatexmkCompile(
         {
           severity: 'error',
           file: basename(rootTexPath),
-          message: 'latexmk is not installed or not found on PATH. Please install TeX Live (with latexmk).',
+          message: `latexmk is not installed or not found on PATH. ${formatMissingBinaryHint('latexmk', undefined, distribution)}`,
+          source: 'latexmk',
+        },
+      ],
+      totalErrors: 1,
+      totalWarnings: 0,
+      notices,
+      exitCode: null,
+      timedOut: false,
+      durationMs: 0,
+    };
+  }
+
+  if (!toolchain.engines[engine]?.available) {
+    return {
+      succeeded: false,
+      pdfPath: null,
+      logPath,
+      pageCount: null,
+      diagnostics: [
+        {
+          severity: 'error',
+          file: basename(rootTexPath),
+          message: `TeX engine "${engine}" is not installed or not found on PATH. ${formatMissingBinaryHint(engine, undefined, distribution)}`,
           source: 'latexmk',
         },
       ],
@@ -251,6 +281,11 @@ export async function runLatexmkCompile(
 
   const diagnostics = [...parsed.diagnostics];
   let totalErrors = parsed.totalErrors;
+
+  const missingTexFiles = extractMissingTexFiles(diagnostics);
+  if (missingTexFiles.length > 0) {
+    notices.push(formatMissingPackageHint(missingTexFiles, undefined, distribution));
+  }
 
   if (procResult.timedOut) {
     diagnostics.unshift({

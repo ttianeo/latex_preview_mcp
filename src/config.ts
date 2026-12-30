@@ -14,7 +14,7 @@ const VALUE_FLAGS: ReadonlySet<string> = new Set([
   '--compile-timeout-ms',
 ]);
 
-export type CliMetaAction = 'help' | 'version';
+export type CliMetaAction = 'help' | 'version' | 'check-env';
 
 export function detectCliMetaAction(
   argv: readonly string[] = process.argv.slice(2),
@@ -32,6 +32,9 @@ export function detectCliMetaAction(
     }
     if (token === '--version' || token === '-v') {
       return 'version';
+    }
+    if (token === '--check-env') {
+      return 'check-env';
     }
     if (VALUE_FLAGS.has(token)) {
       i += 1;
@@ -60,6 +63,7 @@ export function formatCliHelp(version: string): string {
     '  --max-wait-ms <ms>              Watcher max throttle wait in ms (100..30000, default: 2000)',
     '  --compile-timeout-ms <ms>       Per-build compile timeout in ms (5000..300000, default: 60000)',
     '  --debug                         Enable verbose logging to stderr and <data-dir>/logs/server.log',
+    '  --check-env                     Check local LaTeX tools/packages and print OS repair guidance, then exit',
     '  -v, --version                   Print version and exit',
     '  -h, --help                      Print this help message and exit',
     '',

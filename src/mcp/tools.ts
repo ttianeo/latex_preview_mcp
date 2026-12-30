@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { detectRootTex } from '../compiler/detector.js';
+import { checkLatexEnvironment, formatEnvironmentReportText } from '../compiler/environment.js';
 import type { PreviewHttpServer } from '../server/http-server.js';
 import type {
   BuildManagerInterface,
@@ -13,6 +15,7 @@ import type {
   PageRendererInterface,
   ProjectState,
   ServerConfig,
+  TargetPlatform,
   WatchState,
 } from '../types.js';
 import { openPreviewInBrowser } from '../utils/browser.js';
@@ -803,6 +806,100 @@ export function registerMcpTools(deps: McpToolDeps): void {
       } catch (err) {
         return errorToolResult(
           `latex_clean failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    },
+  );
+
+  // 6. latex_check_environment
+  mcpServer.registerTool(
+    'latex_check_environment',
+    {
+      title: 'Check LaTeX Environment and Packages',
+      description:
+        'Check local LaTeX environment readiness in one call: probes latexmk, xelatex/pdflatex/lualatex, pdftoppm, pdfinfo, kpsewhich, and common (or project-specific) LaTeX packages, returning actionable repair commands for Windows, macOS, and Linux.',
+      inputSchema: {
+        filePath: z
+          .string()
+          .optional()
+          .describe(
+            'Optional path to a .tex file to also scan and verify external packages/classes used by that project.',
+          ),
+        projectId: z
+          .string()
+          .optional()
+          .describe('Optional registered projectId whose root .tex dependencies should also be checked.'),
+        packages: z
+          .array(z.string().min(1).max(64))
+          .max(50)
+          .optional()
+          .describe(
+            'Optional additional LaTeX package or class names (e.g. ["siunitx", "algorithm2e", "IEEEtran.cls"]) to check via kpsewhich.',
+          ),
+        includeCommonPackages: z
+          .boolean()
+          .optional()
+          .describe('Include the built-in common LaTeX package checklist (default true).'),
+        platform: z
+          .enum(['auto', 'windows', 'macos', 'linux', 'all'])
+          .optional()
+          .describe(
+            'Target platform for text repair guidance: "auto" (current OS, default), "windows", "macos", "linux", or "all". structuredContent always includes all three platforms.',
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        let rootTexPath: string | undefined;
+        let projectRoot: string | undefined;
+
+        if (args.projectId) {
+          const project = buildManager.resolveProject({ projectId: args.projectId });
+          if (!project) {
+            return errorToolResult(
+              `Unknown projectId "${args.projectId}". Omit projectId or pass filePath to scan a .tex file.`,
+            );
+          }
+          rootTexPath = project.rootTexPath;
+          projectRoot = project.projectRoot;
+        } else if (args.filePath) {
+          const detected = detectRootTex(args.filePath);
+          rootTexPath = detected.rootTexPath;
+          projectRoot = detected.projectRoot;
+        }
+
+        const requestedPlatform = args.platform ?? 'auto';
+        const overridePlatform: TargetPlatform | undefined =
+          requestedPlatform === 'auto' || requestedPlatform === 'all'
+            ? undefined
+            : requestedPlatform;
+
+        const envResult = await checkLatexEnvironment({
+          rootTexPath,
+          projectRoot,
+          packages: args.packages,
+          includeCommonPackages: args.includeCommonPackages ?? true,
+          platform: overridePlatform,
+          logger: logger.child('env-check'),
+        });
+
+        // Refresh the live toolchain in BuildManager so newly installed binaries work without restart.
+        buildManager.updateToolchain?.(envResult.toolchain);
+
+        const displayPlatform: TargetPlatform | 'all' =
+          requestedPlatform === 'all' ? 'all' : envResult.platform;
+        const text = formatEnvironmentReportText(envResult, displayPlatform);
+
+        return {
+          content: [{ type: 'text', text }],
+          structuredContent: { ...envResult } as Record<string, unknown>,
+        };
+      } catch (err) {
+        logger.error('latex_check_environment failed', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return errorToolResult(
+          `latex_check_environment failed: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     },
